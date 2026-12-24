@@ -1,0 +1,418 @@
+from __future__ import annotations
+
+import json
+import re
+import time
+from datetime import datetime, timezone
+from typing import Any
+
+from src.models import EventCluster, ScoredCluster, WeightsConfig
+
+_POLICY_HIGH_KEYWORDS = (
+    "interest rate",
+    "rate cut",
+    "rate hike",
+    "holds rates",
+    "keeps rates",
+    "policy rate",
+    "tariff",
+    "sanction",
+    "stimulus",
+    "decree",
+    "circular",
+    "approves",
+    "approved",
+    "ban hành",
+    "lãi suất",
+    "thuế quan",
+    "nghị định",
+    "thông tư",
+    "phê duyệt",
+    "tín phiếu",
+    "hút ròng",
+    "bơm ròng",
+    "nâng hạng",
+)
+
+_MACRO_DEAL_KEYWORDS = (
+    "inflation",
+    "cpi",
+    "ppi",
+    "gdp",
+    "payrolls",
+    "unemployment",
+    "earnings",
+    "revenue",
+    "profit",
+    "merger",
+    "acquisition",
+    "m&a",
+    "ipo",
+    "bond yield",
+    "treasury",
+    "bps",
+    "lạm phát",
+    "tỷ giá",
+    "trái phiếu",
+    "tăng vốn",
+    "phát hành",
+    "sáp nhập",
+    "mua lại",
+    "kết quả kinh doanh",
+    "lợi nhuận",
+    "cổ đông lớn",
+    "đầu tư công",
+    "ngân sách",
+    "fdi",
+)
+
+_PERSPECTIVE_KEYWORDS = (
+    "opinion:",
+    "editorial:",
+    "commentary",
+    "outlook",
+    "forecast",
+    "why ",
+    "what to expect",
+    "analyst says",
+    "strategist",
+    "nhận định",
+    "dự báo",
+    "góc nhìn",
+    "bình luận",
+    "triển vọng",
+    "chuyên gia dự báo",
+    "kịch bản",
+)
+
+_BREAKING_KEYWORDS = (
+    "first",
+    "unexpected",
+    "surprise",
+    "breaks",
+    "launches",
+    "cuts ",
+    "hikes ",
+    "raises ",
+    "lowers ",
+    "announces",
+    "signs ",
+    "bất ngờ",
+    "lần đầu",
+    "công bố",
+    "chính thức",
+    "hạ lãi suất",
+    "tăng lãi suất",
+    "giảm mạnh",
+    "tăng mạnh",
+    "đảo chiều",
+)
+
+_REPEAT_KEYWORDS = (
+    "minutes",
+    "recap",
+    "reiterates",
+    "unchanged again",
+    "wrap-up",
+    "roundup",
+    "biên bản",
+    "nhắc lại",
+    "tổng hợp phiên",
+    "diễn biến phiên",
+)
+
+_STORYLINE_RULES: list[tuple[str, tuple[str, ...]]] = [
+    ("fed-rate-cycle", ("federal reserve", "fed ", "fomc", "powell", "fed fund")),
+    ("ecb-rate-cycle", ("ecb", "european central bank", "lagarde")),
+    ("us-tariffs-trade", ("tariff", "trade war", "thuế quan", "chiến tranh thương mại")),
+    ("vn-monetary-policy", ("nhnn", "sbv", "state bank of vietnam", "tín phiếu", "lãi suất điều hành")),
+    ("vn-market-upgrade", ("ftse", "msci", "nâng hạng", "upgrade")),
+    ("vn-banking-capital", ("tăng vốn", "phát hành riêng lẻ", "nợ xấu", "tín dụng")),
+    ("vn-real-estate-policy", ("bất động sản", "nhà ở xã hội", "đất đai", "dự án trọng điểm")),
+    ("vn-macro-fiscal", ("gdp", "cpi", "đầu tư công", "ngân sách", "tổng cục thống kê", "bộ tài chính")),
+    ("gold-fx", ("gold", "vàng", "dxy", "usd/vnd", "tỷ giá", "dollar")),
+    ("energy-oil", ("oil", "brent", "opec", "crude", "giá dầu")),
+    ("china-macro", ("china", "pboc", "yuan", "trung quốc")),
+]
+
+
+def passes_trust_gate(cluster: EventCluster) -> tuple[bool, str]:
+    if cluster.best_tier == 0:
+        return True, "Tier 0 official source"
+    if cluster.best_tier == 1:
+        return True, "Tier 1 flagship source"
+    if cluster.independent_source_count >= 2:
+        return True, f"{cluster.independent_source_count} independent sources"
+    return (
+        False,
+        f"Tier {cluster.best_tier} with only {cluster.independent_source_count} independent source(s) (need >=2)",
+    )
+
+
+def compute_total_score(
+    impact: float,
+    consensus: float,
+    vn_relevance: float,
+    novelty: float,
+    weights: WeightsConfig,
+) -> float:
+    weight_sum = weights.impact + weights.consensus + weights.vn_relevance + weights.novelty
+    if weight_sum <= 0:
+        return 0.0
+    total = (
+        impact * weights.impact
+        + consensus * weights.consensus
+        + vn_relevance * weights.vn_relevance
+        + novelty * weights.novelty
+    ) / weight_sum
+    return round(max(0.0, min(100.0, total)), 1)
+
+
+def classify_bucket(
+    total_score: float,
+    event_type: str,
+    trust_passed: bool,
+    has_storyline: bool,
+    best_tier: int,
+    weights: WeightsConfig,
+) -> str:
+    if not trust_passed or event_type == "noise":
+        return "filtered_out"
+    if event_type == "perspective":
+        if best_tier <= 1 and total_score >= weights.timeline_threshold:
+            return "perspective"
+        return "filtered_out"
+    if total_score >= weights.daily_threshold:
+        return "daily_feed"
+    if total_score >= weights.timeline_threshold and has_storyline:
+        return "timeline_only"
+    return "filtered_out"
+
+
+def _detect_storyline(blob: str) -> str:
+    for key, terms in _STORYLINE_RULES:
+        if any(term in blob for term in terms):
+            return key
+    return ""
+
+
+def _detect_event_type(blob: str, title_lower: str) -> str:
+    if any(kw in title_lower for kw in _PERSPECTIVE_KEYWORDS):
+        return "perspective"
+    if sum(1 for kw in _PERSPECTIVE_KEYWORDS if kw in blob) >= 2:
+        return "perspective"
+    return "hard_event"
+
+
+def _clamp(val: float) -> float:
+    return round(max(0.0, min(100.0, val)), 1)
+
+
+def _heuristic_score(cluster: EventCluster, weights: WeightsConfig) -> ScoredCluster:
+    primary = cluster.primary_article
+    title_lower = primary.title.lower()
+    blob = f"{primary.title} {primary.summary}".lower()
+    trust_passed, trust_reason = passes_trust_gate(cluster)
+    event_type = _detect_event_type(blob, title_lower)
+    storyline_key = _detect_storyline(blob)
+
+    # 1. Impact (0..100)
+    impact = 32.0
+    if any(kw in blob for kw in _POLICY_HIGH_KEYWORDS):
+        impact += 36.0
+    if any(kw in blob for kw in _MACRO_DEAL_KEYWORDS):
+        impact += 18.0
+    impact += min(16.0, primary.numeric_token_count * 4.0)
+    if event_type == "perspective":
+        impact -= 10.0
+    impact_norm = _clamp(impact)
+
+    # 2. Consensus (0..100)
+    if cluster.best_tier == 0:
+        consensus_norm = 100.0 if cluster.independent_source_count >= 2 else 92.0
+    elif cluster.independent_source_count >= 3:
+        consensus_norm = 95.0
+    elif cluster.independent_source_count == 2:
+        consensus_norm = 75.0
+    elif cluster.best_tier == 1:
+        consensus_norm = 65.0
+    else:
+        consensus_norm = 30.0
+
+    # 3. VN relevance (0..100)
+    vn_hits = sum(1 for kw in weights.vn_relevance_keywords if kw in blob)
+    if primary.region == "vn" or "vietnam" in blob or "việt nam" in blob or "vn-index" in blob:
+        vn_rel = 82.0 + min(18.0, vn_hits * 4.0)
+    elif vn_hits >= 2:
+        vn_rel = 64.0 + min(26.0, vn_hits * 6.0)
+    elif vn_hits == 1:
+        vn_rel = 52.0
+    else:
+        vn_rel = 30.0
+    vn_relevance_norm = _clamp(vn_rel)
+
+    # 4. Novelty / Delta (0..100)
+    novelty = 55.0
+    if primary.published_at is not None:
+        age_hours = max(0.0, (datetime.now(timezone.utc) - primary.published_at).total_seconds() / 3600.0)
+        if age_hours <= 12:
+            novelty += 20.0
+        elif age_hours <= 36:
+            novelty += 10.0
+        elif age_hours > 60:
+            novelty -= 10.0
+    if any(kw in blob for kw in _BREAKING_KEYWORDS):
+        novelty += 18.0
+    if any(kw in blob for kw in _REPEAT_KEYWORDS):
+        novelty -= 28.0
+    novelty_norm = _clamp(novelty)
+
+    total = compute_total_score(impact_norm, consensus_norm, vn_relevance_norm, novelty_norm, weights)
+    bucket = classify_bucket(total, event_type, trust_passed, bool(storyline_key), cluster.best_tier, weights)
+
+    reason_parts_en = [trust_reason]
+    reason_parts_vi = [trust_reason]
+    if cluster.rehash_count:
+        reason_parts_en.append(f"{cluster.rehash_count} rehash(es) collapsed")
+        reason_parts_vi.append(f"đã gộp {cluster.rehash_count} bài xào lại")
+    if storyline_key:
+        reason_parts_en.append(f"storyline: {storyline_key}")
+        reason_parts_vi.append(f"chuỗi: {storyline_key}")
+    reason_en = " | ".join(reason_parts_en) + " [heuristic]"
+    reason_vi = " | ".join(reason_parts_vi) + " [heuristic]"
+
+    short_summary = primary.summary[:240].strip()
+    bullets_en = [short_summary] if short_summary else []
+    bullets_vi = [short_summary] if (short_summary and primary.lang == "vi") else []
+
+    return ScoredCluster(
+        cluster=cluster,
+        trust_passed=trust_passed,
+        trust_reason=trust_reason,
+        event_type=event_type,
+        storyline_key=storyline_key,
+        impact_norm=impact_norm,
+        consensus_norm=consensus_norm,
+        vn_relevance_norm=vn_relevance_norm,
+        novelty_norm=novelty_norm,
+        total_score=total,
+        bucket=bucket,
+        scoring_mode="heuristic",
+        reason_en=reason_en,
+        reason_vi=reason_vi,
+        title_en=primary.title,
+        title_vi=primary.title,
+        bullets_en=bullets_en,
+        bullets_vi=bullets_vi,
+        vn_implication_en="",
+        vn_implication_vi="",
+    )
+
+
+def _strip_json_fences(raw: str) -> str:
+    text = (raw or "").strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\s*```$", "", text)
+    return text.strip()
+
+
+def _score_with_gemini(
+    cluster: EventCluster,
+    weights: WeightsConfig,
+    gemini_client: object,
+    chat_model: str,
+) -> ScoredCluster:
+    primary = cluster.primary_article
+    trust_passed, trust_reason = passes_trust_gate(cluster)
+    sources_brief = ", ".join(
+        f"{a.source_name} (T{a.tier}{', paywall' if a.paywall else ''})"
+        for a in cluster.articles[:6]
+    )
+    prompt = (
+        "You are a senior financial news editor curating a bilingual (EN-first, VI second) "
+        "macro & markets digest for Vietnamese investors.\n"
+        "Return ONLY valid JSON with these exact keys:\n"
+        '{"event_type": "hard_event|perspective|noise", '
+        '"storyline_key": "short-kebab-case-or-empty", '
+        '"impact": 0-100, "consensus": 0-100, "vn_relevance": 0-100, "novelty": 0-100, '
+        '"title_en": "...", "title_vi": "...", '
+        '"bullets_en": ["...", "..."], "bullets_vi": ["...", "..."], '
+        '"vn_implication_en": "...", "vn_implication_vi": "...", '
+        '"reason_en": "...", "reason_vi": "..."}\n'
+        "Preserve exact numbers and financial terms (hawkish, bps, yield, NIM, etc.). Do not invent facts.\n\n"
+        f"Cluster best tier: T{cluster.best_tier}\n"
+        f"Independent sources ({cluster.independent_source_count}): {', '.join(cluster.independent_source_names)}\n"
+        f"Rehashed articles collapsed: {cluster.rehash_count}\n"
+        f"All sources: {sources_brief}\n"
+        f"Primary headline ({primary.lang}): {primary.title}\n"
+        f"Primary summary: {primary.summary[:600]}\n"
+    )
+    models_api = getattr(gemini_client, "models")
+    resp = models_api.generate_content(
+        model=chat_model,
+        contents=prompt,
+        config={"response_mime_type": "application/json"},
+    )
+    raw_text = _strip_json_fences(getattr(resp, "text", "") or "")
+    data: dict[str, Any] = json.loads(raw_text)
+    if not isinstance(data, dict):
+        raise ValueError("Gemini JSON payload is not an object")
+
+    event_type = str(data.get("event_type", "hard_event")).strip().lower()
+    if event_type not in ("hard_event", "perspective", "noise"):
+        event_type = "hard_event"
+    storyline_key = str(data.get("storyline_key", "")).strip().lower()
+    impact_norm = _clamp(float(data["impact"]))
+    consensus_norm = _clamp(float(data["consensus"]))
+    vn_relevance_norm = _clamp(float(data["vn_relevance"]))
+    novelty_norm = _clamp(float(data["novelty"]))
+
+    total = compute_total_score(impact_norm, consensus_norm, vn_relevance_norm, novelty_norm, weights)
+    bucket = classify_bucket(total, event_type, trust_passed, bool(storyline_key), cluster.best_tier, weights)
+
+    return ScoredCluster(
+        cluster=cluster,
+        trust_passed=trust_passed,
+        trust_reason=trust_reason,
+        event_type=event_type,
+        storyline_key=storyline_key,
+        impact_norm=impact_norm,
+        consensus_norm=consensus_norm,
+        vn_relevance_norm=vn_relevance_norm,
+        novelty_norm=novelty_norm,
+        total_score=total,
+        bucket=bucket,
+        scoring_mode="gemini",
+        reason_en=str(data.get("reason_en", trust_reason)),
+        reason_vi=str(data.get("reason_vi", trust_reason)),
+        title_en=str(data.get("title_en") or primary.title),
+        title_vi=str(data.get("title_vi") or primary.title),
+        bullets_en=[str(x) for x in data.get("bullets_en", [])[:3]],
+        bullets_vi=[str(x) for x in data.get("bullets_vi", [])[:3]],
+        vn_implication_en=str(data.get("vn_implication_en", "")),
+        vn_implication_vi=str(data.get("vn_implication_vi", "")),
+    )
+
+
+def score_clusters(
+    clusters: list[EventCluster],
+    weights: WeightsConfig,
+    gemini_client: object | None = None,
+    chat_model: str = "gemini-2.5-flash",
+    sleep_sec: float = 0.25,
+) -> list[ScoredCluster]:
+    results: list[ScoredCluster] = []
+    for cluster in clusters:
+        trust_passed, _ = passes_trust_gate(cluster)
+        if gemini_client is not None and trust_passed:
+            try:
+                results.append(_score_with_gemini(cluster, weights, gemini_client, chat_model))
+                if sleep_sec > 0:
+                    time.sleep(sleep_sec)
+                continue
+            except Exception:
+                pass
+        results.append(_heuristic_score(cluster, weights))
+    results.sort(key=lambda sc: sc.total_score, reverse=True)
+    return results
