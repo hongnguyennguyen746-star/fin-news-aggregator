@@ -1,0 +1,226 @@
+sources:
+  # --- GLOBAL TIER 0 (Official primary institutions) ---
+  - id: fed
+    name: Federal Reserve
+    region: global
+    tier: 0
+    paywall: false
+    lang: en
+    url: https://www.federalreserve.gov/feeds/press_all.xml
+    fallback_url: "https://news.google.com/rss/search?q=site:federalreserve.gov+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: false
+
+  - id: ecb
+    name: ECB
+    region: global
+    tier: 0
+    paywall: false
+    lang: en
+    url: https://www.ecb.europa.eu/rss/press.html
+    fallback_url: "https://news.google.com/rss/search?q=site:ecb.europa.eu+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: false
+
+  - id: worldbank
+    name: World Bank
+    region: global
+    tier: 0
+    paywall: false
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:worldbank.org+(economy+OR+inflation+OR+Vietnam+OR+growth)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: true
+
+  - id: imf
+    name: IMF
+    region: global
+    tier: 0
+    paywall: false
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:imf.org+(economy+OR+rates+OR+Vietnam+OR+inflation)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: true
+
+  # --- GLOBAL TIER 1 (Major wires & flagship financial press) ---
+  - id: reuters
+    name: Reuters
+    region: global
+    tier: 1
+    paywall: false
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:reuters.com+(markets+OR+Fed+OR+rates+OR+tariffs+OR+Vietnam+OR+economy)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: true
+
+  - id: bloomberg
+    name: Bloomberg
+    region: global
+    tier: 1
+    paywall: true
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:bloomberg.com+(markets+OR+Fed+OR+rates+OR+tariffs+OR+Vietnam+OR+bonds)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: true
+
+  - id: ft
+    name: Financial Times
+    region: global
+    tier: 1
+    paywall: true
+    lang: en
+    url: https://www.ft.com/markets?format=rss
+    fallback_url: "https://news.google.com/rss/search?q=site:ft.com+(markets+OR+Fed+OR+tariffs+OR+Vietnam+OR+economy)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: false
+
+  - id: wsj
+    name: WSJ
+    region: global
+    tier: 1
+    paywall: true
+    lang: en
+    url: https://feeds.content.dowjones.io/public/rss/RSSMarketsMain
+    fallback_url: "https://news.google.com/rss/search?q=site:wsj.com+(markets+OR+Fed+OR+economy+OR+tariffs)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: false
+
+  - id: ap_business
+    name: AP Business
+    region: global
+    tier: 1
+    paywall: false
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:apnews.com+(economy+OR+Fed+OR+inflation+OR+stocks+OR+tariffs)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: true
+
+  - id: nikkei_asia
+    name: Nikkei Asia
+    region: global
+    tier: 1
+    paywall: true
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:asia.nikkei.com+(Vietnam+OR+Fed+OR+tariffs+OR+economy+OR+ASEAN)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: true
+
+  # --- GLOBAL TIER 2 (Free mainstream financial outlets) ---
+  - id: cnbc
+    name: CNBC
+    region: global
+    tier: 2
+    paywall: false
+    lang: en
+    url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664
+    fallback_url: "https://news.google.com/rss/search?q=site:cnbc.com+(markets+OR+Fed+OR+economy+OR+rates)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: false
+
+  - id: yahoo_finance
+    name: Yahoo Finance
+    region: global
+    tier: 2
+    paywall: false
+    lang: en
+    url: https://finance.yahoo.com/news/rssindex
+    fallback_url: "https://news.google.com/rss/search?q=site:finance.yahoo.com+(Fed+OR+rates+OR+stocks+OR+inflation)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: false
+
+  - id: marketwatch
+    name: MarketWatch
+    region: global
+    tier: 2
+    paywall: false
+    lang: en
+    url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+    fallback_url: "https://news.google.com/rss/search?q=site:marketwatch.com+(markets+OR+Fed+OR+economy+OR+bonds)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: false
+
+  - id: investing
+    name: Investing.com
+    region: global
+    tier: 2
+    paywall: false
+    lang: en
+    url: https://www.investing.com/rss/news.rss
+    fallback_url: "https://news.google.com/rss/search?q=site:investing.com+(Fed+OR+oil+OR+gold+OR+stocks)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    via_google_news_rss: false
+
+  # --- VIETNAM TIER 0 (Official regulators & agencies) ---
+  - id: sbv
+    name: NHNN (SBV)
+    region: vn
+    tier: 0
+    paywall: false
+    lang: vi
+    url: "https://news.google.com/rss/search?q=site:sbv.gov.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: true
+
+  - id: gso
+    name: GSO (Tổng cục Thống kê)
+    region: vn
+    tier: 0
+    paywall: false
+    lang: vi
+    url: "https://news.google.com/rss/search?q=(site:gso.gov.vn+OR+site:nso.gov.vn)+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: true
+
+  - id: mof_vn
+    name: Bộ Tài chính VN
+    region: vn
+    tier: 0
+    paywall: false
+    lang: vi
+    url: "https://news.google.com/rss/search?q=site:mof.gov.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: true
+
+  # --- VIETNAM TIER 2 (Established Vietnamese business & finance press) ---
+  - id: vnexpress_kd
+    name: VnExpress Kinh doanh
+    region: vn
+    tier: 2
+    paywall: false
+    lang: vi
+    url: https://vnexpress.net/rss/kinh-doanh.rss
+    fallback_url: "https://news.google.com/rss/search?q=site:vnexpress.net/kinh-doanh+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: false
+
+  - id: vneconomy
+    name: VnEconomy
+    region: vn
+    tier: 2
+    paywall: false
+    lang: vi
+    url: https://vneconomy.vn/tai-chinh.rss
+    fallback_url: "https://news.google.com/rss/search?q=site:vneconomy.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: false
+
+  - id: cafef
+    name: CafeF
+    region: vn
+    tier: 2
+    paywall: false
+    lang: vi
+    url: https://cafef.vn/tai-chinh-ngan-hang.rss
+    fallback_url: "https://news.google.com/rss/search?q=site:cafef.vn+(ng%C3%A2n+h%C3%A0ng+OR+ch%E1%BB%A9ng+kho%C3%A1n+OR+l%C3%A3i+su%E1%BA%A5t+OR+FDI)+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: false
+
+  - id: vietstock
+    name: Vietstock
+    region: vn
+    tier: 2
+    paywall: false
+    lang: vi
+    url: https://vietstock.vn/830/chung-khoan/co-phieu.rss
+    fallback_url: "https://news.google.com/rss/search?q=site:vietstock.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: false
+
+  - id: baodautu
+    name: Báo Đầu Tư
+    region: vn
+    tier: 2
+    paywall: false
+    lang: vi
+    url: https://baodautu.vn/tai-chinh-chung-khoan.rss
+    fallback_url: "https://news.google.com/rss/search?q=site:baodautu.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: false
+
+  - id: saigontimes
+    name: TBKTSG (Saigon Times)
+    region: vn
+    tier: 2
+    paywall: false
+    lang: vi
+    url: https://thesaigontimes.vn/feed/
+    fallback_url: "https://news.google.com/rss/search?q=site:thesaigontimes.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: false

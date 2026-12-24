@@ -1,0 +1,200 @@
+weights:
+  impact: 35
+  consensus: 20
+  vn_relevance: 25
+  novelty: 20
+
+thresholds:
+  daily: 70
+  timeline: 45
+  soft_daily_cap: 25
+
+defaults:
+  default_lang: en
+  rehash_similarity_threshold: 0.85
+  cluster_cosine_threshold_tfidf: 0.32
+  cluster_cosine_threshold_embed: 0.82
+  max_items_per_source: 25
+
+scope_include_keywords:
+  # EN macro & markets
+  - fed
+  - federal reserve
+  - interest rate
+  - rate cut
+  - rate hike
+  - inflation
+  - cpi
+  - ppi
+  - gdp
+  - bond
+  - yield
+  - treasury
+  - currency
+  - forex
+  - dollar
+  - usd
+  - ecb
+  - central bank
+  - tariff
+  - trade war
+  - fdi
+  - supply chain
+  - oil
+  - brent
+  - gold
+  - stock
+  - equity
+  - index
+  - market
+  - bank
+  - credit
+  - earnings
+  - merger
+  - acquisition
+  - m&a
+  - ipo
+  - fiscal
+  - budget
+  - debt
+  - sanction
+  - economy
+  - economic
+  - imf
+  - world bank
+  - ftse
+  - msci
+  - vietnam
+  - asean
+  - china
+  - manufacturing
+  - export
+  - import
+  # VI macro, markets, large corporates & real estate policy
+  - lãi suất
+  - lạm phát
+  - tỷ giá
+  - chứng khoán
+  - vn-index
+  - vnindex
+  - trái phiếu
+  - tín phiếu
+  - ngân hàng
+  - nhnn
+  - tín dụng
+  - gdp
+  - cpi
+  - thuế quan
+  - xuất khẩu
+  - nhập khẩu
+  - fdi
+  - chuỗi cung ứng
+  - giá vàng
+  - giá dầu
+  - cổ phiếu
+  - cổ đông lớn
+  - phát hành
+  - tăng vốn
+  - sáp nhập
+  - mua lại
+  - m&a
+  - kết quả kinh doanh
+  - lợi nhuận
+  - doanh thu
+  - nâng hạng
+  - bất động sản
+  - nhà ở xã hội
+  - dự án trọng điểm
+  - đầu tư công
+  - ngân sách
+  - bộ tài chính
+  - chính sách
+  - thông tư
+  - nghị định
+  - fed
+  - usd/vnd
+  - chứng chỉ tiền gửi
+  - kiểm toán
+  - vĩ mô
+  - kinh tế
+
+scope_exclude_keywords:
+  - cổ phiếu nên mua
+  - mã cổ phiếu đáng mua
+  - khuyến nghị mua
+  - phím hàng
+  - top 5 cổ phiếu
+  - top 3 cổ phiếu
+  - meme coin
+  - memecoin
+  - dogecoin
+  - shiba inu
+  - airdrop
+  - altcoin
+  - crypto pump
+  - x100
+  - làm giàu
+  - tử vi
+  - phong thủy
+  - xổ số
+  - giải trí
+  - showbiz
+  - hoa hậu
+  - bóng đá
+  - bí quyết tiết kiệm
+  - cách quản lý chi tiêu
+
+vn_relevance_keywords:
+  - vietnam
+  - vietnamese
+  - hanoi
+  - ho chi minh
+  - saigon
+  - vnd
+  - dong
+  - sbv
+  - state bank of vietnam
+  - vn-index
+  - hose
+  - hnx
+  - fdi
+  - tariff
+  - asean
+  - supply chain
+  - semiconductor
+  - fed
+  - federal reserve
+  - rate cut
+  - rate hike
+  - dollar
+  - dxy
+  - treasury
+  - oil
+  - brent
+  - gold
+  - china
+  - ftse
+  - msci
+  - việt nam
+  - nhnn
+  - tỷ giá
+  - usd/vnd
+  - vn-index
+  - vnindex
+  - hose
+  - hnx
+  - nâng hạng
+  - đầu tư công
+  - trái phiếu
+  - tín phiếu
+  - xuất khẩu
+  - lãi suất
+  - lạm phát
+  - ngân hàng
+  - bất động sản
+  - bộ tài chính
+  - tổng cục thống kê
+  - gdp
+  - cpi
+  - tăng vốn
+  - sáp nhập
