@@ -18,7 +18,7 @@ from src.score import score_clusters
 
 
 def _init_gemini_client(no_llm: bool) -> tuple[object | None, str, str]:
-    chat_model = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash-lite").strip() or "gemini-2.5-flash-lite"
+    chat_model = os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
     embed_model = os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001").strip() or "gemini-embedding-001"
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if no_llm or not api_key:

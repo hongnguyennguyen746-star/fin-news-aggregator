@@ -136,7 +136,9 @@ def test_tfidf_fallback_groups_same_event_and_separates_unrelated():
     assert sizes == [1, 2]
 
 
-def test_embedding_failure_falls_back_to_tfidf():
+def test_embedding_failure_falls_back_to_tfidf(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda _s: None)
+
     class BrokenModels:
         def embed_content(self, **_kwargs):
             raise RuntimeError("429 quota exceeded")

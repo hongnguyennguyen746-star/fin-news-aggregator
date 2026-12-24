@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import re
 import sys
+import time
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -90,17 +92,55 @@ def count_independent_sources(
     return len(independent_names), independent_names, rehash_count
 
 
+def _parse_retry_delay_sec(exc: Exception, default: float = 62.0) -> float:
+    match = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", str(exc))
+    if not match:
+        match = re.search(r"retry in (\d+(?:\.\d+)?)s", str(exc), re.IGNORECASE)
+    if match:
+        return min(90.0, float(match.group(1)) + 2.0)
+    return default
+
+
 def _embed_with_gemini(
     texts: list[str],
     gemini_client: object,
     embed_model: str,
     batch_size: int = 32,
+    rpm_item_budget: int = 90,
 ) -> np.ndarray:
     vectors: list[list[float]] = []
     models_api = getattr(gemini_client, "models")
+    sent_in_window = 0
+    window_start = time.monotonic()
+
     for i in range(0, len(texts), batch_size):
         chunk = texts[i : i + batch_size]
-        resp = models_api.embed_content(model=embed_model, contents=chunk)
+        if sent_in_window > 0 and sent_in_window + len(chunk) > rpm_item_budget:
+            elapsed = time.monotonic() - window_start
+            wait_sec = max(0.0, 62.0 - elapsed)
+            if wait_sec > 0:
+                print(
+                    f"[info] Embedding rate-limit pacer: sent {sent_in_window} items, waiting {wait_sec:.0f}s...",
+                    file=sys.stderr,
+                )
+                time.sleep(wait_sec)
+            sent_in_window = 0
+            window_start = time.monotonic()
+
+        try:
+            resp = models_api.embed_content(model=embed_model, contents=chunk)
+        except Exception as exc:
+            if "429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc):
+                delay = _parse_retry_delay_sec(exc)
+                print(f"[warn] Embedding 429; sleeping {delay:.0f}s and retrying chunk once...", file=sys.stderr)
+                time.sleep(delay)
+                sent_in_window = 0
+                window_start = time.monotonic()
+                resp = models_api.embed_content(model=embed_model, contents=chunk)
+            else:
+                raise
+
+        sent_in_window += len(chunk)
         embeddings = getattr(resp, "embeddings", None)
         if not embeddings:
             raise ValueError("Gemini embed_content returned empty embeddings")

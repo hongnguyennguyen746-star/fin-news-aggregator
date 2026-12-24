@@ -461,7 +461,7 @@ def score_clusters(
     clusters: list[EventCluster],
     weights: WeightsConfig,
     gemini_client: object | None = None,
-    chat_model: str = "gemini-2.5-flash-lite",
+    chat_model: str = "gemini-3.5-flash-lite",
     sleep_sec: float = 4.5,
     batch_size: int = 8,
     max_gemini_clusters: int = 60,
