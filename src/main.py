@@ -18,8 +18,8 @@ from src.score import score_clusters
 
 
 def _init_gemini_client(no_llm: bool) -> tuple[object | None, str, str]:
-    chat_model = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-    embed_model = os.getenv("GEMINI_EMBED_MODEL", "text-embedding-004").strip() or "text-embedding-004"
+    chat_model = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash-lite").strip() or "gemini-2.5-flash-lite"
+    embed_model = os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001").strip() or "gemini-embedding-001"
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if no_llm or not api_key:
         return None, chat_model, embed_model
@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("output"), help="Output directory")
     parser.add_argument("--sources", type=Path, default=Path("config/sources.yaml"), help="Sources YAML path")
     parser.add_argument("--weights", type=Path, default=Path("config/weights.yaml"), help="Weights YAML path")
+    parser.add_argument("--batch-size", type=int, default=8, help="Clusters per Gemini scoring request (default: 8)")
+    parser.add_argument("--max-gemini", type=int, default=60, help="Max eligible clusters sent to Gemini (default: 60)")
     args = parser.parse_args(argv)
 
     sources = load_sources(args.sources)
@@ -65,12 +67,23 @@ def main(argv: list[str] | None = None) -> int:
     clustering_mode = clusters[0].clustering_mode if clusters else "tfidf"
 
     print(f"[4/5] Scoring {len(clusters)} event clusters...")
-    scored = score_clusters(clusters, weights, gemini_client=gemini_client, chat_model=chat_model)
+    scored = score_clusters(
+        clusters,
+        weights,
+        gemini_client=gemini_client,
+        chat_model=chat_model,
+        batch_size=args.batch_size,
+        max_gemini_clusters=args.max_gemini,
+    )
+    gemini_scored_count = sum(1 for sc in scored if sc.scoring_mode == "gemini")
 
     run_meta = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "hours": args.hours,
         "mode": mode_label,
+        "chat_model": chat_model if gemini_client is not None else "",
+        "embed_model": embed_model if gemini_client is not None else "",
+        "gemini_scored_clusters": gemini_scored_count,
         "clustering_mode": clustering_mode,
         "sources_total": len(sources),
         "raw_articles": len(raw_articles),

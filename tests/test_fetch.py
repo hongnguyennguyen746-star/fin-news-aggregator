@@ -103,3 +103,23 @@ def test_blocked_source_records_health_without_raising():
     assert len(health) == 1
     assert health[0].status == "blocked"
     assert health[0].http_status == 403
+
+
+def test_gnews_delay_applied_between_consecutive_gnews_requests(monkeypatch):
+    sleeps: list[float] = []
+    monkeypatch.setattr("src.fetch.time.sleep", lambda s: sleeps.append(s))
+
+    now = datetime.now(timezone.utc)
+    fresh = _rfc2822(now - timedelta(hours=2))
+    xml = _sample_rss(
+        f"<item><title>Rate decision</title><link>https://news.google.com/rss/articles/x</link>"
+        f"<pubDate>{fresh}</pubDate></item>"
+    )
+    s1 = _make_source(id="g1", via_google_news_rss=True, url="https://news.google.com/rss/search?q=a")
+    s2 = _make_source(id="g2", via_google_news_rss=True, url="https://news.google.com/rss/search?q=b")
+
+    transport = httpx.MockTransport(lambda req: httpx.Response(200, content=xml))
+    with httpx.Client(transport=transport) as client:
+        fetch_all_sources([s1, s2], hours=72, client=client, gnews_delay_sec=0.7)
+
+    assert sleeps == [0.7]

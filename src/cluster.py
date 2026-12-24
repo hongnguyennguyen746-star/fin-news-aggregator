@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -122,8 +124,8 @@ def _build_vectors(
     if gemini_client is not None:
         try:
             return _embed_with_gemini(texts, gemini_client, embed_model), "gemini_embed"
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"[warn] Gemini embedding failed ({exc}); falling back to TF-IDF.", file=sys.stderr)
 
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=1)
     dense = vectorizer.fit_transform(texts).toarray().astype(np.float32)
@@ -166,7 +168,7 @@ def cluster_articles(
     articles: list[Article],
     weights: WeightsConfig,
     gemini_client: object | None = None,
-    embed_model: str = "text-embedding-004",
+    embed_model: str = "gemini-embedding-001",
 ) -> list[EventCluster]:
     if not articles:
         return []

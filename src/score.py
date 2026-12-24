@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -346,48 +347,13 @@ def _strip_json_fences(raw: str) -> str:
     return text.strip()
 
 
-def _score_with_gemini(
+def _build_scored_from_dict(
     cluster: EventCluster,
+    data: dict[str, Any],
     weights: WeightsConfig,
-    gemini_client: object,
-    chat_model: str,
 ) -> ScoredCluster:
     primary = cluster.primary_article
     trust_passed, trust_reason = passes_trust_gate(cluster)
-    sources_brief = ", ".join(
-        f"{a.source_name} (T{a.tier}{', paywall' if a.paywall else ''})"
-        for a in cluster.articles[:6]
-    )
-    prompt = (
-        "You are a senior financial news editor curating a bilingual (EN-first, VI second) "
-        "macro & markets digest for Vietnamese investors.\n"
-        "Return ONLY valid JSON with these exact keys:\n"
-        '{"event_type": "hard_event|perspective|noise", '
-        '"storyline_key": "short-kebab-case-or-empty", '
-        '"impact": 0-100, "consensus": 0-100, "vn_relevance": 0-100, "novelty": 0-100, '
-        '"title_en": "...", "title_vi": "...", '
-        '"bullets_en": ["...", "..."], "bullets_vi": ["...", "..."], '
-        '"vn_implication_en": "...", "vn_implication_vi": "...", '
-        '"reason_en": "...", "reason_vi": "..."}\n'
-        "Preserve exact numbers and financial terms (hawkish, bps, yield, NIM, etc.). Do not invent facts.\n\n"
-        f"Cluster best tier: T{cluster.best_tier}\n"
-        f"Independent sources ({cluster.independent_source_count}): {', '.join(cluster.independent_source_names)}\n"
-        f"Rehashed articles collapsed: {cluster.rehash_count}\n"
-        f"All sources: {sources_brief}\n"
-        f"Primary headline ({primary.lang}): {primary.title}\n"
-        f"Primary summary: {primary.summary[:600]}\n"
-    )
-    models_api = getattr(gemini_client, "models")
-    resp = models_api.generate_content(
-        model=chat_model,
-        contents=prompt,
-        config={"response_mime_type": "application/json"},
-    )
-    raw_text = _strip_json_fences(getattr(resp, "text", "") or "")
-    data: dict[str, Any] = json.loads(raw_text)
-    if not isinstance(data, dict):
-        raise ValueError("Gemini JSON payload is not an object")
-
     event_type = str(data.get("event_type", "hard_event")).strip().lower()
     if event_type not in ("hard_event", "perspective", "noise"):
         event_type = "hard_event"
@@ -424,24 +390,114 @@ def _score_with_gemini(
     )
 
 
+def _score_batch_with_gemini(
+    batch: list[EventCluster],
+    weights: WeightsConfig,
+    gemini_client: object,
+    chat_model: str,
+) -> dict[str, ScoredCluster]:
+    items_text: list[str] = []
+    for cluster in batch:
+        primary = cluster.primary_article
+        sources_brief = ", ".join(
+            f"{a.source_name} (T{a.tier}{', paywall' if a.paywall else ''})"
+            for a in cluster.articles[:6]
+        )
+        items_text.append(
+            f"---\n"
+            f"cluster_id: {cluster.cluster_id}\n"
+            f"best_tier: T{cluster.best_tier}\n"
+            f"independent_sources ({cluster.independent_source_count}): {', '.join(cluster.independent_source_names)}\n"
+            f"rehash_collapsed: {cluster.rehash_count}\n"
+            f"all_sources: {sources_brief}\n"
+            f"headline ({primary.lang}): {primary.title}\n"
+            f"summary: {primary.summary[:500]}\n"
+        )
+
+    prompt = (
+        "You are a senior financial news editor curating a bilingual (EN-first, VI second) "
+        "macro & markets digest for Vietnamese investors.\n"
+        "For EACH cluster below, return ONE object in a JSON array with these exact keys:\n"
+        '{"cluster_id": "...", "event_type": "hard_event|perspective|noise", '
+        '"storyline_key": "short-kebab-case-or-empty", '
+        '"impact": 0-100, "consensus": 0-100, "vn_relevance": 0-100, "novelty": 0-100, '
+        '"title_en": "...", "title_vi": "...", '
+        '"bullets_en": ["...", "..."], "bullets_vi": ["...", "..."], '
+        '"vn_implication_en": "...", "vn_implication_vi": "...", '
+        '"reason_en": "...", "reason_vi": "..."}\n'
+        "Rules: Preserve exact numbers and standard financial terms (hawkish, bps, yield, NIM, QE, CPI, GDP). "
+        "Do NOT invent facts absent from the headline/summary. "
+        "Classify routine daily gold/deposit-rate tables, PR, and clickbait as noise; "
+        "classify analyst forecasts/opinions as perspective; "
+        "classify concrete policy decisions, data releases, earnings, M&A, or major market moves as hard_event. "
+        "If the summary only repeats the headline, leave bullets short or omit repetition.\n\n"
+        + "\n".join(items_text)
+    )
+    models_api = getattr(gemini_client, "models")
+    resp = models_api.generate_content(
+        model=chat_model,
+        contents=prompt,
+        config={"response_mime_type": "application/json"},
+    )
+    raw_text = _strip_json_fences(getattr(resp, "text", "") or "")
+    parsed = json.loads(raw_text)
+    if isinstance(parsed, dict):
+        parsed = [parsed]
+    if not isinstance(parsed, list):
+        raise ValueError("Gemini batch JSON payload is not a list")
+
+    by_cluster = {c.cluster_id: c for c in batch}
+    scored_map: dict[str, ScoredCluster] = {}
+    for entry in parsed:
+        if not isinstance(entry, dict):
+            continue
+        cid = str(entry.get("cluster_id", "")).strip()
+        if cid in by_cluster:
+            scored_map[cid] = _build_scored_from_dict(by_cluster[cid], entry, weights)
+    return scored_map
+
+
 def score_clusters(
     clusters: list[EventCluster],
     weights: WeightsConfig,
     gemini_client: object | None = None,
-    chat_model: str = "gemini-2.5-flash",
-    sleep_sec: float = 0.25,
+    chat_model: str = "gemini-2.5-flash-lite",
+    sleep_sec: float = 4.5,
+    batch_size: int = 8,
+    max_gemini_clusters: int = 60,
 ) -> list[ScoredCluster]:
-    results: list[ScoredCluster] = []
-    for cluster in clusters:
-        trust_passed, _ = passes_trust_gate(cluster)
-        if gemini_client is not None and trust_passed:
+    # Compute heuristic baselines keyed by position so duplicate IDs can never drop clusters.
+    heuristics = [_heuristic_score(c, weights) for c in clusters]
+    results_list: list[ScoredCluster] = list(heuristics)
+
+    if gemini_client is not None:
+        eligible_indices = [
+            idx
+            for idx, sc in enumerate(heuristics)
+            if sc.trust_passed or sc.bucket == "watchlist"
+        ]
+        eligible_indices.sort(key=lambda idx: heuristics[idx].total_score, reverse=True)
+        selected_indices = (
+            eligible_indices[:max_gemini_clusters] if max_gemini_clusters > 0 else eligible_indices
+        )
+
+        eff_batch = max(1, batch_size)
+        for i in range(0, len(selected_indices), eff_batch):
+            idx_chunk = selected_indices[i : i + eff_batch]
+            batch = [clusters[idx] for idx in idx_chunk]
             try:
-                results.append(_score_with_gemini(cluster, weights, gemini_client, chat_model))
-                if sleep_sec > 0:
-                    time.sleep(sleep_sec)
-                continue
-            except Exception:
-                pass
-        results.append(_heuristic_score(cluster, weights))
-    results.sort(key=lambda sc: sc.total_score, reverse=True)
-    return results
+                batch_scores = _score_batch_with_gemini(batch, weights, gemini_client, chat_model)
+                for idx in idx_chunk:
+                    cid = clusters[idx].cluster_id
+                    if cid in batch_scores:
+                        results_list[idx] = batch_scores[cid]
+            except Exception as exc:
+                print(
+                    f"[warn] Gemini batch scoring failed ({len(batch)} clusters, {exc}); keeping heuristic.",
+                    file=sys.stderr,
+                )
+            if sleep_sec > 0 and (i + eff_batch) < len(selected_indices):
+                time.sleep(sleep_sec)
+
+    results_list.sort(key=lambda sc: sc.total_score, reverse=True)
+    return results_list

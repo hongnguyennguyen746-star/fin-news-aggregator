@@ -3,6 +3,7 @@ from __future__ import annotations
 import calendar
 import html
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -135,15 +136,19 @@ def fetch_all_sources(
     timeout_sec: float = 15.0,
     max_items_per_source: int = 25,
     client: httpx.Client | None = None,
+    gnews_delay_sec: float = 0.7,
 ) -> tuple[list[Article], list[FeedHealth]]:
     cutoff_utc = datetime.now(timezone.utc) - timedelta(hours=hours)
     all_articles: list[Article] = []
     health_rows: list[FeedHealth] = []
+    made_gnews_request = False
 
     owns_client = client is None
     http_client = client or httpx.Client(timeout=timeout_sec)
     try:
         for source in sources:
+            if source.via_google_news_rss and made_gnews_request and gnews_delay_sec > 0:
+                time.sleep(gnews_delay_sec)
             kept, status_code, raw_count, err = _try_fetch_url(
                 http_client,
                 source.url,
@@ -152,6 +157,8 @@ def fetch_all_sources(
                 is_gnews=source.via_google_news_rss,
                 max_items=max_items_per_source,
             )
+            if source.via_google_news_rss:
+                made_gnews_request = True
             if not err and raw_count > 0:
                 status = "ok" if kept else "empty"
                 all_articles.extend(kept)
@@ -174,6 +181,8 @@ def fetch_all_sources(
                 continue
 
             if source.fallback_url:
+                if made_gnews_request and gnews_delay_sec > 0:
+                    time.sleep(gnews_delay_sec)
                 fb_kept, fb_status, fb_raw, fb_err = _try_fetch_url(
                     http_client,
                     source.fallback_url,
@@ -182,6 +191,7 @@ def fetch_all_sources(
                     is_gnews=True,
                     max_items=max_items_per_source,
                 )
+                made_gnews_request = True
                 if not fb_err and fb_raw > 0:
                     all_articles.extend(fb_kept)
                     health_rows.append(
