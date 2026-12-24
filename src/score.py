@@ -358,6 +358,8 @@ def _build_scored_from_dict(
     if event_type not in ("hard_event", "perspective", "noise"):
         event_type = "hard_event"
     storyline_key = str(data.get("storyline_key", "")).strip().lower()
+    raw_inflection = data.get("is_inflection_point", True)
+    is_inflection = bool(raw_inflection) if isinstance(raw_inflection, bool) else str(raw_inflection).lower() != "false"
     impact_norm = _clamp(float(data["impact"]))
     consensus_norm = _clamp(float(data["consensus"]))
     vn_relevance_norm = _clamp(float(data["vn_relevance"]))
@@ -365,6 +367,8 @@ def _build_scored_from_dict(
 
     total = compute_total_score(impact_norm, consensus_norm, vn_relevance_norm, novelty_norm, weights)
     bucket = classify_bucket(total, event_type, trust_passed, bool(storyline_key), cluster.best_tier, weights)
+    if bucket == "daily_feed" and storyline_key and not is_inflection:
+        bucket = "timeline_only"
 
     return ScoredCluster(
         cluster=cluster,
@@ -387,6 +391,7 @@ def _build_scored_from_dict(
         bullets_vi=[str(x) for x in data.get("bullets_vi", [])[:3]],
         vn_implication_en=str(data.get("vn_implication_en", "")),
         vn_implication_vi=str(data.get("vn_implication_vi", "")),
+        is_inflection_point=is_inflection,
     )
 
 
@@ -395,6 +400,7 @@ def _score_batch_with_gemini(
     weights: WeightsConfig,
     gemini_client: object,
     chat_model: str,
+    active_storylines: list[dict[str, Any]] | None = None,
 ) -> dict[str, ScoredCluster]:
     items_text: list[str] = []
     for cluster in batch:
@@ -414,12 +420,23 @@ def _score_batch_with_gemini(
             f"summary: {primary.summary[:500]}\n"
         )
 
+    storyline_block = ""
+    if active_storylines:
+        lines = [f"- {s['slug']}: {s.get('title_en', s['slug'])}" for s in active_storylines[:20]]
+        storyline_block = (
+            "Active storylines already tracked in DB (REUSE an existing slug if this cluster belongs to it, "
+            "and set is_inflection_point=false if it is only a routine follow-up/reiteration rather than a new milestone/decision/number):\n"
+            + "\n".join(lines)
+            + "\n\n"
+        )
+
     prompt = (
         "You are a senior financial news editor curating a bilingual (EN-first, VI second) "
         "macro & markets digest for Vietnamese investors.\n"
-        "For EACH cluster below, return ONE object in a JSON array with these exact keys:\n"
+        + storyline_block
+        + "For EACH cluster below, return ONE object in a JSON array with these exact keys:\n"
         '{"cluster_id": "...", "event_type": "hard_event|perspective|noise", '
-        '"storyline_key": "short-kebab-case-or-empty", '
+        '"storyline_key": "short-kebab-case-or-empty", "is_inflection_point": true, '
         '"impact": 0-100, "consensus": 0-100, "vn_relevance": 0-100, "novelty": 0-100, '
         '"title_en": "...", "title_vi": "...", '
         '"bullets_en": ["...", "..."], "bullets_vi": ["...", "..."], '
@@ -465,6 +482,7 @@ def score_clusters(
     sleep_sec: float = 4.5,
     batch_size: int = 8,
     max_gemini_clusters: int = 60,
+    active_storylines: list[dict[str, Any]] | None = None,
 ) -> list[ScoredCluster]:
     # Compute heuristic baselines keyed by position so duplicate IDs can never drop clusters.
     heuristics = [_heuristic_score(c, weights) for c in clusters]
@@ -485,15 +503,36 @@ def score_clusters(
         for i in range(0, len(selected_indices), eff_batch):
             idx_chunk = selected_indices[i : i + eff_batch]
             batch = [clusters[idx] for idx in idx_chunk]
-            try:
-                batch_scores = _score_batch_with_gemini(batch, weights, gemini_client, chat_model)
+            batch_scores: dict[str, ScoredCluster] | None = None
+            last_exc: Exception | None = None
+            for attempt in range(2):
+                try:
+                    batch_scores = _score_batch_with_gemini(
+                        batch,
+                        weights,
+                        gemini_client,
+                        chat_model,
+                        active_storylines=active_storylines,
+                    )
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    is_transient = isinstance(exc, json.JSONDecodeError) or any(
+                        tok in str(exc) for tok in ("503", "UNAVAILABLE", "Expecting")
+                    )
+                    if attempt == 0 and is_transient:
+                        time.sleep(2.0)
+                        continue
+                    break
+
+            if batch_scores is not None:
                 for idx in idx_chunk:
                     cid = clusters[idx].cluster_id
                     if cid in batch_scores:
                         results_list[idx] = batch_scores[cid]
-            except Exception as exc:
+            elif last_exc is not None:
                 print(
-                    f"[warn] Gemini batch scoring failed ({len(batch)} clusters, {exc}); keeping heuristic.",
+                    f"[warn] Gemini batch scoring failed ({len(batch)} clusters, {last_exc}); keeping heuristic.",
                     file=sys.stderr,
                 )
             if sleep_sec > 0 and (i + eff_batch) < len(selected_indices):

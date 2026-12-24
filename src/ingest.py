@@ -1,0 +1,234 @@
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from src.clean import clean_and_dedupe_urls
+from src.cluster import cluster_articles
+from src.db import NewsDB
+from src.fetch import fetch_all_sources
+from src.main import _init_gemini_client
+from src.models import Article, EventCluster, FeedHealth, ScoredCluster, load_sources, load_weights
+from src.score import score_clusters
+
+ICT = timezone(timedelta(hours=7))
+
+
+def _default_slot_ict() -> str:
+    hour = datetime.now(ICT).hour
+    if hour < 11:
+        return "morning"
+    if hour < 16:
+        return "midday"
+    return "evening"
+
+
+def _parse_iso_dt(val: str | None) -> datetime | None:
+    if not val:
+        return None
+    try:
+        return datetime.fromisoformat(val)
+    except ValueError:
+        return None
+
+
+def seed_from_spike_json(
+    db: NewsDB,
+    clusters_json: Path,
+    health_json: Path | None = None,
+    slot: str = "morning",
+    auto_publish: bool = False,
+) -> str:
+    raw_clusters = json.loads(clusters_json.read_text(encoding="utf-8"))
+    scored: list[ScoredCluster] = []
+
+    for row in raw_clusters:
+        p = row["primary"]
+        primary_art = Article(
+            source_id=p.get("source_id", "unknown"),
+            source_name=p["source_name"],
+            region=p.get("region", "global"),
+            tier=int(p.get("tier", 2)),
+            paywall=bool(p.get("paywall", False)),
+            lang=p.get("lang", "en"),
+            title=p["title"],
+            url=p["url"],
+            summary="",
+            published_at=_parse_iso_dt(p.get("published_at")),
+            timestamp_missing=bool(p.get("timestamp_missing", False)),
+            via_google_news_rss=bool(p.get("via_google_news_rss", False)),
+            canonical_url=p["url"],
+        )
+        refs = [
+            Article(
+                source_id=r["source_name"].lower().replace(" ", "_"),
+                source_name=r["source_name"],
+                region=p.get("region", "global"),
+                tier=int(r.get("tier", 2)),
+                paywall=bool(r.get("paywall", False)),
+                lang=p.get("lang", "en"),
+                title=r["title"],
+                url=r["url"],
+                summary="",
+                cited_outlet=r.get("cited_outlet"),
+                via_google_news_rss=bool(r.get("via_google_news_rss", False)),
+                canonical_url=r["url"],
+            )
+            for r in row.get("reference_sources", [])
+        ]
+        cluster = EventCluster(
+            cluster_id=row["cluster_id"],
+            articles=[primary_art, *refs],
+            primary_article=primary_art,
+            reference_sources=refs,
+            best_tier=int(row["best_tier"]),
+            independent_source_count=int(row["independent_source_count"]),
+            independent_source_names=list(row.get("independent_source_names", [])),
+            rehash_count=int(row.get("rehash_count", 0)),
+            clustering_mode=row.get("clustering_mode", "tfidf"),
+        )
+        scored.append(
+            ScoredCluster(
+                cluster=cluster,
+                trust_passed=bool(row["trust_passed"]),
+                trust_reason=str(row.get("trust_reason", "")),
+                event_type=str(row.get("event_type", "hard_event")),
+                storyline_key=str(row.get("storyline_key", "")),
+                impact_norm=float(row["impact_norm"]),
+                consensus_norm=float(row["consensus_norm"]),
+                vn_relevance_norm=float(row["vn_relevance_norm"]),
+                novelty_norm=float(row["novelty_norm"]),
+                total_score=float(row["total_score"]),
+                bucket=str(row["bucket"]),
+                scoring_mode=str(row.get("scoring_mode", "heuristic")),
+                reason_en=str(row.get("reason_en", "")),
+                reason_vi=str(row.get("reason_vi", "")),
+                title_en=str(row["title_en"]),
+                title_vi=str(row["title_vi"]),
+                bullets_en=list(row.get("bullets_en", [])),
+                bullets_vi=list(row.get("bullets_vi", [])),
+                vn_implication_en=str(row.get("vn_implication_en", "")),
+                vn_implication_vi=str(row.get("vn_implication_vi", "")),
+                is_inflection_point=bool(row.get("is_inflection_point", row["bucket"] == "daily_feed")),
+            )
+        )
+
+    edition_date = datetime.now(ICT).strftime("%Y-%m-%d")
+    ed_id = db.create_edition(
+        edition_date=edition_date,
+        slot=slot,
+        raw_count=sum(len(s.cluster.articles) for s in scored),
+        in_scope_count=sum(len(s.cluster.articles) for s in scored),
+        cluster_count=len(scored),
+    )
+    db.save_scored_clusters(ed_id, scored, auto_approve=auto_publish)
+
+    if health_json and health_json.exists():
+        raw_health = json.loads(health_json.read_text(encoding="utf-8"))
+        health_rows = [
+            FeedHealth(
+                source_id=h["source_id"],
+                source_name=h["source_name"],
+                region=h["region"],
+                tier=int(h["tier"]),
+                paywall=bool(h.get("paywall", False)),
+                url_used=h.get("url_used", ""),
+                via_google_news_rss=bool(h.get("via_google_news_rss", False)),
+                status=h["status"],
+                http_status=h.get("http_status"),
+                item_count_raw=int(h.get("item_count_raw", 0)),
+                item_count_kept=int(h.get("item_count_kept", 0)),
+                error=str(h.get("error", "")),
+            )
+            for h in raw_health
+        ]
+        db.save_feed_health(ed_id, health_rows)
+
+    if auto_publish:
+        db.publish_edition(ed_id, approve_draft_daily=True)
+    return ed_id
+
+
+def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
+    parser = argparse.ArgumentParser(description="Incremental financial news ingestion into SQLite/Postgres")
+    parser.add_argument("--slot", choices=("morning", "midday", "evening"), default=_default_slot_ict())
+    parser.add_argument("--hours", type=int, default=24, help="Lookback window in hours (default: 24)")
+    parser.add_argument("--no-llm", action="store_true", help="Force heuristic + TF-IDF mode")
+    parser.add_argument("--auto-publish", action="store_true", help="Auto-approve & publish edition immediately")
+    parser.add_argument("--from-spike", type=Path, default=None, help="Seed DB directly from Spike clusters.json")
+    parser.add_argument("--health-json", type=Path, default=Path("output/feed_health.json"))
+    parser.add_argument("--sources", type=Path, default=Path("config/sources.yaml"))
+    parser.add_argument("--weights", type=Path, default=Path("config/weights.yaml"))
+    parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--max-gemini", type=int, default=60)
+    args = parser.parse_args(argv)
+
+    db = NewsDB()
+    try:
+        db.init_schema()
+        if args.from_spike is not None:
+            ed_id = seed_from_spike_json(
+                db,
+                args.from_spike,
+                args.health_json if args.health_json.exists() else None,
+                slot=args.slot,
+                auto_publish=args.auto_publish,
+            )
+            print(f"[seed] Imported Spike JSON into edition {ed_id} (auto_publish={args.auto_publish})")
+            return 0
+
+        sources = load_sources(args.sources)
+        weights = load_weights(args.weights)
+        gemini_client, chat_model, embed_model = _init_gemini_client(args.no_llm)
+
+        seen_urls = db.get_seen_urls()
+        active_storylines = db.get_active_storylines(limit=20)
+        print(f"[1/5] Fetching {len(sources)} sources ({args.hours}h, {len(seen_urls)} seen URLs in DB)...")
+        raw_articles, health = fetch_all_sources(
+            sources, hours=args.hours, max_items_per_source=weights.max_items_per_source
+        )
+
+        kept, dropped = clean_and_dedupe_urls(raw_articles, weights)
+        fresh = [a for a in kept if (a.canonical_url or a.url) not in seen_urls]
+        print(f"[2/5] In-scope: {len(kept)} (dropped {len(dropped)}) → Fresh unseen: {len(fresh)}")
+
+        clusters = cluster_articles(fresh, weights, gemini_client=gemini_client, embed_model=embed_model)
+        print(f"[3/5] Formed {len(clusters)} clusters; scoring with {len(active_storylines)} active storylines...")
+        scored = score_clusters(
+            clusters,
+            weights,
+            gemini_client=gemini_client,
+            chat_model=chat_model,
+            batch_size=args.batch_size,
+            max_gemini_clusters=args.max_gemini,
+            active_storylines=active_storylines,
+        )
+
+        edition_date = datetime.now(ICT).strftime("%Y-%m-%d")
+        ed_id = db.create_edition(
+            edition_date=edition_date,
+            slot=args.slot,
+            raw_count=len(raw_articles),
+            in_scope_count=len(fresh),
+            cluster_count=len(scored),
+        )
+        db.save_scored_clusters(ed_id, scored, auto_approve=args.auto_publish)
+        db.save_feed_health(ed_id, health)
+        if args.auto_publish:
+            db.publish_edition(ed_id, approve_draft_daily=True)
+
+        counts = Counter(sc.bucket for sc in scored)
+        print(f"[4/5] Saved edition {ed_id} (status={'published' if args.auto_publish else 'draft'}): {dict(counts)}")
+        return 0
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

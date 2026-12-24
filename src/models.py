@@ -112,6 +112,7 @@ class ScoredCluster:
     bullets_vi: list[str] = field(default_factory=list)
     vn_implication_en: str = ""
     vn_implication_vi: str = ""
+    is_inflection_point: bool = True
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:

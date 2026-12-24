@@ -14,7 +14,7 @@ defaults:
   default_lang: en
   rehash_similarity_threshold: 0.85
   cluster_cosine_threshold_tfidf: 0.32
-  cluster_cosine_threshold_embed: 0.82
+  cluster_cosine_threshold_embed: 0.74
   max_items_per_source: 25
 
 scope_include_keywords:
