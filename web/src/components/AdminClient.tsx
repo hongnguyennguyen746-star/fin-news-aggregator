@@ -10,11 +10,13 @@ type AdminTab = "daily_feed" | "watchlist" | "perspective" | "timeline_only" | "
 
 export function AdminClient({
   authenticated,
+  adminLocked = false,
   edition,
   clusters,
   health,
 }: {
   authenticated: boolean;
+  adminLocked?: boolean;
   edition: EditionRecord | null;
   clusters: ClusterRecord[];
   health: FeedHealthRow[];
@@ -134,6 +136,24 @@ export function AdminClient({
       title_vi: c.title_vi,
       storyline_slug: c.storyline_slug || "",
     });
+  }
+
+  if (adminLocked) {
+    return (
+      <div className="max-w-4xl mx-auto px-5 py-8">
+        <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} showAdminNav={true} />
+        <div
+          className="max-w-md mx-auto mt-12 rounded-lg border p-6 space-y-2"
+          style={{ borderColor: "var(--line)", background: "var(--surface)" }}
+        >
+          <h1 className="text-xl font-bold">/admin đang bị khóa</h1>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>
+            Máy chủ chưa cấu hình biến môi trường <code>ADMIN_PASSWORD</code>. Hãy đặt mật khẩu trong{" "}
+            <code>web/.env.local</code> (hoặc Vercel Environment Variables) để mở trang duyệt bài.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (!authenticated) {

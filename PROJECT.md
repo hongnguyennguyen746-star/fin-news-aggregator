@@ -111,6 +111,12 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
 - **Hoàn thành Giai đoạn 2 (MVP Website):** Dựng dual SQLite/Postgres DB (`dadff9b`), nâng cấp incremental ingest + active storylines + retry 503/JSON (`3b8bfac`), dựng hoàn chỉnh Next.js Editorial Brief + Storylines + `/admin` 5 phút + GitHub Actions cron 3 đợt/ngày (`d37906d`). Toàn bộ 34 test Python + `next build` + probe runtime đều pass.
 - **Bổ sung bản đồ Agent Skills đang cài (Mục 7)** và ghi quy tắc bắt buộc load skill vào `AGENTS.md` để dùng xuyên suốt các phiên sau.
 
+### Phiên 2 — 2026-12-24 (theo `FINBRIEF_FIX_BRIEF.md`)
+- **Part A (`431b93a`):** Chuyển Purpose v2 sang *"hiểu tin vĩ mô VN có nghĩa là gì"*; trọng số `35/10/35/20`, ngưỡng `70/65/45`, mặc định **`VI`** với nút gọn `EN | VI`; loại quy định nghiệp vụ ngân hàng (rà soát tài khoản thanh toán), doanh nghiệp/cổ đông đơn lẻ, mục tiêu 2030/2045 chưa lộ trình.
+- **Part B (`d1f882b`):** Thêm nguồn Tier 0 **Báo Chính phủ** (`baochinhphu.vn/rss/kinh-te.rss`), retry `429` có backoff cho Bộ Tài chính, mở rộng `sbv`; cố định **13 chủ đề `config/storylines.yaml`** kèm alias EN/VI (chỉ hiện công khai khi `>= 2` sự kiện); thêm các trường `evidence_level`, `confidence`, `facts`, `so_what`, `transmission`, `winners`, `losers`, `watch_next` song ngữ EN/VI ở cả 2 schema DB; cưỡng chế `title_only` → không sinh suy luận, hiện `"Chưa đủ dữ kiện"`.
+- **Part C (`020a397`):** Thiết kế lại toàn bộ UI sang **Be Vietnam Pro** (400/500/700, bỏ serif), bảng màu `#FFFFFF`/`#0F1420` + `#1D4ED8`/`#7EA2FF` + xanh lá/đỏ chỉ cho chiều tác động (luôn kèm chữ), cột đơn 720px đường kẻ mảnh, trang chi tiết `/news/[id]`, ẩn điểm/tier/`via Google News RSS`/slug `#...`/Admin khỏi bản public, chuẩn accessibility (`color-scheme` chống chớp theme, `:focus-visible`, skip link, mobile 375px & tap target 44px).
+- **Part D:** Bỏ mật khẩu mặc định `admin123` — thiếu `ADMIN_PASSWORD` thì `/admin` bị khóa (`503` ở API login). *Nhắc bảo mật:* cần xoay `GEMINI_API_KEY` mới trên Google AI Studio.
+
 ---
 
 ## 7. Bản đồ Agent Skills đang cài (dùng xuyên suốt)

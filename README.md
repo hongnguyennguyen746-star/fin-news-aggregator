@@ -20,7 +20,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open http://localhost:3000 (public feed), http://localhost:3000/storylines (timelines), and http://localhost:3000/admin (default local password: `admin123`, override via `ADMIN_PASSWORD` in `web/.env.local`).
+Open http://localhost:3000 (public brief), http://localhost:3000/storylines (tracked topics with >=2 events), and http://localhost:3000/admin (locked until `ADMIN_PASSWORD` is set in `web/.env.local`).
 
 ## Deploying for \$0 (Vercel + Supabase + GitHub Actions)
 
