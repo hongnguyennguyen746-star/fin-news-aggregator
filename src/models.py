@@ -67,6 +67,7 @@ class Article:
     cited_outlet: str | None = None
     scope_reason: str = ""
     numeric_token_count: int = 0
+    image_url: str = ""
 
 
 @dataclass(slots=True)

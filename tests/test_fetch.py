@@ -123,3 +123,17 @@ def test_gnews_delay_applied_between_consecutive_gnews_requests(monkeypatch):
         fetch_all_sources([s1, s2], hours=72, client=client, gnews_delay_sec=0.7)
 
     assert sleeps == [0.7]
+
+
+def test_parse_feed_entries_extracts_thumbnail_from_description_img():
+    now = datetime.now(timezone.utc)
+    fresh = _rfc2822(now - timedelta(hours=2))
+    xml = _sample_rss(
+        f"<item><title>NHNN bơm ròng 24.400 tỷ</title><link>https://cafef.vn/nhnn.chn</link>"
+        f'<description>&lt;a href="https://cafef.vn/nhnn.chn"&gt;&lt;img src="https://cafefcdn.com/thumb/nhnn.jpg" /&gt;&lt;/a&gt;Thanh khoản cuối năm</description>'
+        f"<pubDate>{fresh}</pubDate></item>"
+    )
+    cutoff = now - timedelta(hours=72)
+    articles = parse_feed_entries(xml, _make_source(id="cafef", name="CafeF", region="vn", lang="vi"), cutoff)
+    assert len(articles) == 1
+    assert articles[0].image_url == "https://cafefcdn.com/thumb/nhnn.jpg"

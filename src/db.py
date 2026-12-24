@@ -188,8 +188,8 @@ class NewsDB:
                 "so_what_en, so_what_vi, transmission_en_json, transmission_vi_json, "
                 "winners_en_json, winners_vi_json, losers_en_json, losers_vi_json, "
                 "watch_next_en_json, watch_next_vi_json, reason_en, reason_vi, primary_source_name, primary_tier, "
-                "primary_paywall, primary_via_gnews, primary_url, published_at, created_at"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "primary_paywall, primary_via_gnews, primary_url, primary_image_url, published_at, created_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     db_cluster_id,
                     edition_id,
@@ -238,6 +238,7 @@ class NewsDB:
                     primary.paywall if self.is_postgres else int(primary.paywall),
                     primary.via_google_news_rss if self.is_postgres else int(primary.via_google_news_rss),
                     primary.url,
+                    primary.image_url or next((a.image_url for a in sc.cluster.articles if a.image_url), ""),
                     pub_iso,
                     now,
                 ),
@@ -252,8 +253,8 @@ class NewsDB:
                 self._exec(
                     "INSERT INTO articles ("
                     "canonical_url, cluster_id, source_id, source_name, region, tier, paywall, lang, "
-                    "title, url, summary, cited_outlet, via_google_news_rss, published_at, first_seen_at"
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "title, url, image_url, summary, cited_outlet, via_google_news_rss, published_at, first_seen_at"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         canon,
                         db_cluster_id,
@@ -265,6 +266,7 @@ class NewsDB:
                         art.lang,
                         art.title,
                         art.url,
+                        art.image_url,
                         art.summary[:1000],
                         art.cited_outlet,
                         art.via_google_news_rss if self.is_postgres else int(art.via_google_news_rss),

@@ -31,6 +31,36 @@ def _strip_html(raw: str) -> str:
     return _WHITESPACE_RE.sub(" ", text).strip()
 
 
+def _extract_entry_image(entry: Any, raw_summary: str) -> str:
+    # 1. media:content / media:thumbnail
+    for key in ("media_content", "media_thumbnail"):
+        items = entry.get(key) if isinstance(entry, dict) else getattr(entry, key, None)
+        if isinstance(items, list):
+            for item in items:
+                url = str(item.get("url", "")).strip() if isinstance(item, dict) else ""
+                if url.startswith(("http://", "https://")):
+                    return url
+    # 2. RSS enclosure with image type
+    enclosures = entry.get("enclosures") if isinstance(entry, dict) else getattr(entry, "enclosures", None)
+    if isinstance(enclosures, list):
+        for enc in enclosures:
+            if not isinstance(enc, dict):
+                continue
+            href = str(enc.get("href") or enc.get("url") or "").strip()
+            mime = str(enc.get("type", "")).lower()
+            if href.startswith(("http://", "https://")) and (not mime or mime.startswith("image/")):
+                return href
+    # 3. <img src="..."> inside description/summary HTML
+    if raw_summary and "<img" in raw_summary.lower():
+        soup = BeautifulSoup(raw_summary, "html.parser")
+        img = soup.find("img")
+        if img and img.get("src"):
+            src = str(img["src"]).strip()
+            if src.startswith(("http://", "https://")) and not src.lower().endswith(".gif"):
+                return src
+    return ""
+
+
 def _parse_entry_datetime(entry: Any) -> datetime | None:
     for key in ("published_parsed", "updated_parsed", "created_parsed"):
         parsed = entry.get(key) if isinstance(entry, dict) else getattr(entry, key, None)
@@ -67,6 +97,7 @@ def parse_feed_entries(
 
         raw_summary = str(entry.get("summary") or entry.get("description") or "")
         summary = _strip_html(raw_summary)
+        image_url = "" if is_gnews else _extract_entry_image(entry, raw_summary)
 
         articles.append(
             Article(
@@ -82,6 +113,7 @@ def parse_feed_entries(
                 published_at=published_at,
                 timestamp_missing=timestamp_missing,
                 via_google_news_rss=is_gnews,
+                image_url=image_url,
             )
         )
         if len(articles) >= max_items:

@@ -63,6 +63,7 @@ export interface ClusterRecord {
   primary_paywall: boolean;
   primary_via_gnews: boolean;
   primary_url: string;
+  primary_image_url: string;
   published_at: string | null;
   reference_sources: ArticleRef[];
 }
@@ -238,6 +239,7 @@ function mapClusterRow(row: Record<string, unknown>, refs: ArticleRef[]): Cluste
     primary_paywall: asBool(row.primary_paywall),
     primary_via_gnews: asBool(row.primary_via_gnews),
     primary_url: String(row.primary_url),
+    primary_image_url: String(row.primary_image_url || ""),
     published_at: row.published_at ? String(row.published_at) : null,
     reference_sources: refs,
   };

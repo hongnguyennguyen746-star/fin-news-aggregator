@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS clusters (
     primary_paywall INTEGER NOT NULL DEFAULT 0,
     primary_via_gnews INTEGER NOT NULL DEFAULT 0,
     primary_url TEXT NOT NULL,
+    primary_image_url TEXT NOT NULL DEFAULT '',
     published_at TEXT,
     created_at TEXT NOT NULL
 );
@@ -85,6 +86,7 @@ CREATE TABLE IF NOT EXISTS articles (
     lang TEXT NOT NULL,
     title TEXT NOT NULL,
     url TEXT NOT NULL,
+    image_url TEXT NOT NULL DEFAULT '',
     summary TEXT NOT NULL DEFAULT '',
     cited_outlet TEXT,
     via_google_news_rss INTEGER NOT NULL DEFAULT 0,

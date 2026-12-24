@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS clusters (
     primary_paywall BOOLEAN NOT NULL DEFAULT FALSE,
     primary_via_gnews BOOLEAN NOT NULL DEFAULT FALSE,
     primary_url TEXT NOT NULL,
+    primary_image_url TEXT NOT NULL DEFAULT '',
     published_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -85,6 +86,7 @@ CREATE TABLE IF NOT EXISTS articles (
     lang TEXT NOT NULL,
     title TEXT NOT NULL,
     url TEXT NOT NULL,
+    image_url TEXT NOT NULL DEFAULT '',
     summary TEXT NOT NULL DEFAULT '',
     cited_outlet TEXT,
     via_google_news_rss BOOLEAN NOT NULL DEFAULT FALSE,

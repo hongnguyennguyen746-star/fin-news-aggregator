@@ -155,6 +155,7 @@ def clean_and_dedupe_urls(
             canonical_url=canonical,
             cited_outlet=extract_cited_outlet(blob),
             numeric_token_count=count_numeric_tokens(blob),
+            image_url=raw.image_url,
         )
         existing = by_url.get(canonical)
         if existing is None:

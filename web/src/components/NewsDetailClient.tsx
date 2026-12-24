@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import type { ClusterRecord } from "@/lib/db";
+import { resolveCategory } from "@/lib/categories";
+import { NewsThumbnail } from "./NewsThumbnail";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
 
 const CONFIDENCE_LABEL: Record<string, { vi: string; en: string }> = {
@@ -20,6 +22,7 @@ export function NewsDetailClient({
 }) {
   const { lang, updateLang, toggleTheme } = useLangAndTheme();
   const isTitleOnly = item.evidence_level === "title_only";
+  const cat = resolveCategory(item.storyline_slug, item.title_vi || item.title_en);
   const title = lang === "vi" ? item.title_vi : item.title_en;
   const soWhat = isTitleOnly
     ? lang === "vi"
@@ -55,26 +58,40 @@ export function NewsDetailClient({
         </Link>
 
         <article>
-          {topicLabel && item.storyline_slug ? (
-            <div className="mb-2">
-              <Link
-                href={`/storylines/${encodeURIComponent(item.storyline_slug)}`}
-                className="text-[13px] font-medium hover:underline"
-                style={{ color: "var(--accent)" }}
-              >
-                {lang === "vi" ? topicLabel.vi : topicLabel.en}
-              </Link>
-            </div>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2 mb-2 text-[13px] font-semibold">
+            <span style={{ color: "var(--accent)" }}>{lang === "vi" ? cat.vi : cat.en}</span>
+            {topicLabel && item.storyline_slug ? (
+              <>
+                <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
+                <Link
+                  href={`/storylines/${encodeURIComponent(item.storyline_slug)}`}
+                  className="font-medium hover:underline"
+                  style={{ color: "var(--muted)" }}
+                >
+                  {lang === "vi" ? topicLabel.vi : topicLabel.en}
+                </Link>
+              </>
+            ) : null}
+          </div>
 
           <h1 className="text-[28px] leading-[1.3] font-bold mb-3" style={{ color: "var(--ink)" }}>
             {title}
           </h1>
 
-          <p className="text-[13px] tabular-nums mb-6 pb-4 border-b" style={{ color: "var(--muted)", borderColor: "var(--line)" }}>
+          <p className="text-[13px] tabular-nums mb-5 pb-4 border-b" style={{ color: "var(--muted)", borderColor: "var(--line)" }}>
             {item.primary_source_name}
             {item.published_at ? ` · ${item.published_at.slice(0, 16).replace("T", " ")}` : ""}
           </p>
+
+          {item.primary_image_url ? (
+            <div className="mb-6 overflow-hidden rounded-[6px]">
+              <NewsThumbnail
+                src={item.primary_image_url}
+                alt={title}
+                className="w-full max-h-[360px] object-cover block"
+              />
+            </div>
+          ) : null}
 
           {/* 1. Vậy thì sao */}
           <section className="mb-7 p-4 rounded-md" style={{ background: "var(--surface)" }}>
