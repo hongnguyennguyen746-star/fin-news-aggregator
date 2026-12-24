@@ -115,7 +115,12 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
 - **Part A (`431b93a`):** Chuyển Purpose v2 sang *"hiểu tin vĩ mô VN có nghĩa là gì"*; trọng số `35/10/35/20`, ngưỡng `70/65/45`, mặc định **`VI`** với nút gọn `EN | VI`; loại quy định nghiệp vụ ngân hàng (rà soát tài khoản thanh toán), doanh nghiệp/cổ đông đơn lẻ, mục tiêu 2030/2045 chưa lộ trình.
 - **Part B (`d1f882b`):** Thêm nguồn Tier 0 **Báo Chính phủ** (`baochinhphu.vn/rss/kinh-te.rss`), retry `429` có backoff cho Bộ Tài chính, mở rộng `sbv`; cố định **13 chủ đề `config/storylines.yaml`** kèm alias EN/VI (chỉ hiện công khai khi `>= 2` sự kiện); thêm các trường `evidence_level`, `confidence`, `facts`, `so_what`, `transmission`, `winners`, `losers`, `watch_next` song ngữ EN/VI ở cả 2 schema DB; cưỡng chế `title_only` → không sinh suy luận, hiện `"Chưa đủ dữ kiện"`.
 - **Part C (`020a397`):** Thiết kế lại toàn bộ UI sang **Be Vietnam Pro** (400/500/700, bỏ serif), bảng màu `#FFFFFF`/`#0F1420` + `#1D4ED8`/`#7EA2FF` + xanh lá/đỏ chỉ cho chiều tác động (luôn kèm chữ), cột đơn 720px đường kẻ mảnh, trang chi tiết `/news/[id]`, ẩn điểm/tier/`via Google News RSS`/slug `#...`/Admin khỏi bản public, chuẩn accessibility (`color-scheme` chống chớp theme, `:focus-visible`, skip link, mobile 375px & tap target 44px).
-- **Part D:** Bỏ mật khẩu mặc định `admin123` — thiếu `ADMIN_PASSWORD` thì `/admin` bị khóa (`503` ở API login). *Nhắc bảo mật:* cần xoay `GEMINI_API_KEY` mới trên Google AI Studio.
+- **Part D (`cc4f1c4`):** Bỏ mật khẩu mặc định `admin123` — thiếu `ADMIN_PASSWORD` thì `/admin` bị khóa (`503` ở API login). *Nhắc bảo mật:* cần xoay `GEMINI_API_KEY` mới trên Google AI Studio.
+- **Nghiệm thu thực tế (72h live ingest v2 + Visual QA):**
+  - Nguồn: `mof_vn` hết 429 (`ok`, 11 bài); `baochinhphu` hoạt động qua `ok_fallback` (25 bài); `sbv` vẫn `empty`; `saigontimes` vẫn `dead`.
+  - Lọc & gom cụm: `379 bài thô` → `194 trong phạm vi` (loại `185`) → `131 cụm` (`0.74` gộp mạnh hơn hẳn `0.82`). `title_only_violations = 0`. Tin *"ngân hàng rà soát tài khoản thanh toán"* **0 xuất hiện**.
+  - Lưu ý dữ liệu v2: 1 tin vào thẳng `Daily Feed` (`81.5đ`, *Xuất nhập khẩu Việt Nam chính thức vượt 1.200 tỷ USD tính đến 15/12*), 12 tin `timeline_only`, 1 `perspective`, **4 chủ đề đủ `>= 2` sự kiện** (`fed-rates-inflation: 4`, `china-macro: 3`, `global-oil-commodities: 3`, `us-china-tariffs: 2`). Hai batch Gemini gặp `503 UNAVAILABLE` nên tạm rơi về heuristic; các tin NHNN bơm ròng `24.400 tỷ` (`64.3đ`, CafeF 1 nguồn) & giải ngân `176.000 tỷ` (`62.9đ`, VnExpress 1 nguồn) đang sát ngưỡng `watchlist = 65`.
+  - Visual QA: Desktop Light (`/` và `/news/...`), Desktop Dark (`/news/...`), Mobile `375px` Dark (không cuộn ngang, tap target 44px), `/storylines`, và `/admin` bị khóa đều pass.
 
 ---
 
