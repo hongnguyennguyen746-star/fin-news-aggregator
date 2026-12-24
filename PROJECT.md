@@ -112,3 +112,22 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
 - **Chốt Purpose & Định nghĩa "Tiêu biểu"** qua `/grill-me`: 3 cổng lọc, 4 trục điểm (35/20/25/20), ngưỡng động 70/65/45, chống xào tin VN, song ngữ EN-first, Storyline phân biệt bước ngoặt.
 - **Hoàn thành Giai đoạn 1 (Spike):** Dựng pipeline Python từ đầu theo TDD (`772f8e3` → `165a0f9`), chạy thật 72h trên 23 nguồn, tinh chỉnh vòng 2 lọc rác Tier 0 & boilerplate VN (`57b9a08`), nâng cấp lên `gemini-embedding-001` (pacer 90 item/phút) + `gemini-3.5-flash-lite` batch-8 (`70c13ba`, `62fce73`) → ra 10 tin Daily Feed song ngữ EN/VI sắc nét.
 - **Hoàn thành Giai đoạn 2 (MVP Website):** Dựng dual SQLite/Postgres DB (`dadff9b`), nâng cấp incremental ingest + active storylines + retry 503/JSON (`3b8bfac`), dựng hoàn chỉnh Next.js Editorial Brief + Storylines + `/admin` 5 phút + GitHub Actions cron 3 đợt/ngày (`d37906d`). Toàn bộ 34 test Python + `next build` + probe runtime đều pass.
+- **Bổ sung bản đồ Agent Skills đang cài (Mục 7)** và ghi quy tắc bắt buộc load skill vào `AGENTS.md` để dùng xuyên suốt các phiên sau.
+
+---
+
+## 7. Bản đồ Agent Skills đang cài (dùng xuyên suốt)
+
+| Giai đoạn / Tác vụ | Skill cần nạp | Ghi chú áp dụng cho FinBrief |
+| :--- | :--- | :--- |
+| Chỉnh giao diện `web/` (HTML/CSS/DOM, dark mode, accessibility, CWV) | `modern-web-guidance` | Bắt buộc nạp trước khi sửa UI client |
+| Tối ưu Next.js App Router / React 19 (caching, bundle, data fetching) | `react-best-practices` | Tránh waterfall & dư JS trên trang `/` và `/storylines` |
+| Kiểm chứng end-to-end khi bật server hoặc sửa lỗi | `verification` | Test xuyên suốt Browser/UI → API → DB → Response |
+| Thay đổi `Purpose`, thêm tính năng lớn | `brainstorming` → `writing-plans` → `executing-plans` | Giữ thiết kế khớp mục tiêu trước khi code |
+| Mọi chỉnh sửa logic Python (`src/`), DB, scoring, merge | `test-driven-development` | Viết test đỏ → xanh trước khi sửa |
+| Gỡ lỗi RSS/429/503/SQLite/Postgres/UI | `systematic-debugging` | Tìm nguyên nhân gốc trước khi vá |
+| Review & chốt trước khi hoàn thành | `requesting-code-review`, `verification-before-completion` | Chạy lại `pytest`, `next build`, probe thật |
+| Đưa lên Public (Vercel + Supabase) | `vercel-storage`, `env-vars`, `deployments-cicd`, `vercel-cli`, `client-side-security` | Cấu hình DB, secrets an toàn, CSP header khi hiển thị tin ngoài |
+| Nâng cấp về sau (nếu cần) | `auth`, `custom-metrics`, `vercel-tracing`, `vercel-schedules` | Multi-editor auth, monitoring API, hoặc chuyển cron khỏi GitHub Actions |
+
+*Subagents tích hợp sẵn có thể tận dụng:* `browser` (kiểm tra trực quan `localhost:3000`), `performance-optimizer` (tối ưu Web Vitals), `deployment-expert` (CI/CD & deploy Vercel).
