@@ -1,0 +1,101 @@
+CREATE TABLE IF NOT EXISTS editions (
+    id TEXT PRIMARY KEY,
+    edition_date TEXT NOT NULL,
+    slot TEXT NOT NULL CHECK (slot IN ('morning', 'midday', 'evening')),
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+    raw_count INTEGER NOT NULL DEFAULT 0,
+    in_scope_count INTEGER NOT NULL DEFAULT 0,
+    cluster_count INTEGER NOT NULL DEFAULT 0,
+    published_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS storylines (
+    slug TEXT PRIMARY KEY,
+    title_en TEXT NOT NULL,
+    title_vi TEXT NOT NULL,
+    summary_en TEXT NOT NULL DEFAULT '',
+    summary_vi TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived')),
+    last_event_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clusters (
+    id TEXT PRIMARY KEY,
+    edition_id TEXT NOT NULL REFERENCES editions(id),
+    storyline_slug TEXT REFERENCES storylines(slug),
+    is_inflection_point INTEGER NOT NULL DEFAULT 1,
+    bucket TEXT NOT NULL CHECK (bucket IN ('daily_feed', 'watchlist', 'timeline_only', 'perspective', 'filtered_out')),
+    review_status TEXT NOT NULL DEFAULT 'draft' CHECK (review_status IN ('draft', 'approved', 'hidden', 'merged')),
+    merged_into_id TEXT REFERENCES clusters(id),
+    event_type TEXT NOT NULL,
+    best_tier INTEGER NOT NULL,
+    trust_passed INTEGER NOT NULL,
+    trust_reason TEXT NOT NULL DEFAULT '',
+    independent_source_count INTEGER NOT NULL DEFAULT 1,
+    independent_source_names_json TEXT NOT NULL DEFAULT '[]',
+    rehash_count INTEGER NOT NULL DEFAULT 0,
+    impact_norm REAL NOT NULL DEFAULT 0,
+    consensus_norm REAL NOT NULL DEFAULT 0,
+    vn_relevance_norm REAL NOT NULL DEFAULT 0,
+    novelty_norm REAL NOT NULL DEFAULT 0,
+    total_score REAL NOT NULL DEFAULT 0,
+    scoring_mode TEXT NOT NULL DEFAULT 'heuristic',
+    clustering_mode TEXT NOT NULL DEFAULT 'tfidf',
+    title_en TEXT NOT NULL,
+    title_vi TEXT NOT NULL,
+    bullets_en_json TEXT NOT NULL DEFAULT '[]',
+    bullets_vi_json TEXT NOT NULL DEFAULT '[]',
+    vn_implication_en TEXT NOT NULL DEFAULT '',
+    vn_implication_vi TEXT NOT NULL DEFAULT '',
+    reason_en TEXT NOT NULL DEFAULT '',
+    reason_vi TEXT NOT NULL DEFAULT '',
+    primary_source_name TEXT NOT NULL,
+    primary_tier INTEGER NOT NULL,
+    primary_paywall INTEGER NOT NULL DEFAULT 0,
+    primary_via_gnews INTEGER NOT NULL DEFAULT 0,
+    primary_url TEXT NOT NULL,
+    published_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS articles (
+    canonical_url TEXT PRIMARY KEY,
+    cluster_id TEXT NOT NULL REFERENCES clusters(id),
+    source_id TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    region TEXT NOT NULL,
+    tier INTEGER NOT NULL,
+    paywall INTEGER NOT NULL DEFAULT 0,
+    lang TEXT NOT NULL,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    cited_outlet TEXT,
+    via_google_news_rss INTEGER NOT NULL DEFAULT 0,
+    published_at TEXT,
+    first_seen_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS feed_health_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    edition_id TEXT NOT NULL REFERENCES editions(id),
+    source_id TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    region TEXT NOT NULL,
+    tier INTEGER NOT NULL,
+    paywall INTEGER NOT NULL DEFAULT 0,
+    via_google_news_rss INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL,
+    http_status INTEGER,
+    item_count_raw INTEGER NOT NULL DEFAULT 0,
+    item_count_kept INTEGER NOT NULL DEFAULT 0,
+    error TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_clusters_edition_bucket ON clusters(edition_id, bucket, review_status);
+CREATE INDEX IF NOT EXISTS idx_clusters_storyline ON clusters(storyline_slug, published_at);
+CREATE INDEX IF NOT EXISTS idx_articles_cluster ON articles(cluster_id);
+CREATE INDEX IF NOT EXISTS idx_health_edition ON feed_health_logs(edition_id);

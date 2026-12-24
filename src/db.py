@@ -1,0 +1,327 @@
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from src.models import FeedHealth, ScoredCluster
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _slug_to_title(slug: str) -> str:
+    return " ".join(w.upper() if w in ("us", "vn", "fed", "ecb", "imf", "sbv", "gdp", "cpi", "pce", "fx", "fdi") else w.capitalize() for w in slug.split("-") if w)
+
+
+class NewsDB:
+    """Dual SQLite (local dev) / PostgreSQL (Supabase production) persistence layer."""
+
+    def __init__(self, database_url: str | None = None, sqlite_path: Path | None = None) -> None:
+        self.database_url = (database_url or os.getenv("DATABASE_URL", "")).strip()
+        self.is_postgres = self.database_url.startswith(("postgres://", "postgresql://"))
+        self.sqlite_path = sqlite_path or (ROOT / "data" / "finnews.db")
+
+        if self.is_postgres:
+            import psycopg
+            from psycopg.rows import dict_row
+
+            self._conn: Any = psycopg.connect(self.database_url, row_factory=dict_row)
+        else:
+            self.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+            self._conn = sqlite3.connect(str(self.sqlite_path))
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA foreign_keys = ON")
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def _sql(self, query: str) -> str:
+        return query.replace("?", "%s") if self.is_postgres else query
+
+    def _exec(self, query: str, params: tuple[Any, ...] = ()) -> Any:
+        return self._conn.execute(self._sql(query), params)
+
+    def _fetchall(self, query: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
+        cur = self._exec(query, params)
+        return [dict(r) for r in cur.fetchall()]
+
+    def _fetchone(self, query: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:
+        cur = self._exec(query, params)
+        row = cur.fetchone()
+        return dict(row) if row is not None else None
+
+    def init_schema(self) -> None:
+        schema_file = ROOT / "db" / ("schema.postgres.sql" if self.is_postgres else "schema.sqlite.sql")
+        sql_text = schema_file.read_text(encoding="utf-8")
+        if self.is_postgres:
+            with self._conn.cursor() as cur:
+                cur.execute(sql_text)
+        else:
+            self._conn.executescript(sql_text)
+        self._conn.commit()
+
+    def get_seen_urls(self) -> set[str]:
+        rows = self._fetchall("SELECT canonical_url FROM articles")
+        return {str(r["canonical_url"]) for r in rows}
+
+    def get_active_storylines(self, limit: int = 20) -> list[dict[str, Any]]:
+        return self._fetchall(
+            "SELECT slug, title_en, title_vi, summary_en, summary_vi, last_event_at "
+            "FROM storylines WHERE status = 'active' ORDER BY last_event_at DESC LIMIT ?",
+            (limit,),
+        )
+
+    def upsert_storyline(
+        self,
+        slug: str,
+        title_en: str = "",
+        title_vi: str = "",
+        summary_en: str = "",
+        summary_vi: str = "",
+        event_at: str | None = None,
+    ) -> None:
+        clean_slug = slug.strip().lower()
+        if not clean_slug:
+            return
+        now = event_at or _now_iso()
+        existing = self._fetchone("SELECT slug FROM storylines WHERE slug = ?", (clean_slug,))
+        if existing:
+            self._exec(
+                "UPDATE storylines SET last_event_at = ? WHERE slug = ?",
+                (now, clean_slug),
+            )
+        else:
+            fallback = _slug_to_title(clean_slug)
+            self._exec(
+                "INSERT INTO storylines (slug, title_en, title_vi, summary_en, summary_vi, status, last_event_at, created_at) "
+                "VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
+                (clean_slug, title_en or fallback, title_vi or fallback, summary_en, summary_vi, now, now),
+            )
+
+    def create_edition(
+        self,
+        edition_date: str,
+        slot: str,
+        raw_count: int = 0,
+        in_scope_count: int = 0,
+        cluster_count: int = 0,
+    ) -> str:
+        now = _now_iso()
+        base_id = f"{edition_date}-{slot}"
+        ed_id = base_id
+        suffix = 1
+        while self._fetchone("SELECT id FROM editions WHERE id = ?", (ed_id,)) is not None:
+            suffix += 1
+            ed_id = f"{base_id}-{suffix}"
+        self._exec(
+            "INSERT INTO editions (id, edition_date, slot, status, raw_count, in_scope_count, cluster_count, created_at) "
+            "VALUES (?, ?, ?, 'draft', ?, ?, ?, ?)",
+            (ed_id, edition_date, slot, raw_count, in_scope_count, cluster_count, now),
+        )
+        self._conn.commit()
+        return ed_id
+
+    def get_edition(self, edition_id: str) -> dict[str, Any] | None:
+        return self._fetchone("SELECT * FROM editions WHERE id = ?", (edition_id,))
+
+    def save_scored_clusters(
+        self,
+        edition_id: str,
+        scored_clusters: list[ScoredCluster],
+        auto_approve: bool = False,
+    ) -> list[str]:
+        now = _now_iso()
+        inserted_ids: list[str] = []
+
+        for sc in scored_clusters:
+            db_cluster_id = f"{edition_id}:{sc.cluster.cluster_id}"
+            primary = sc.cluster.primary_article
+            pub_iso = primary.published_at.isoformat() if primary.published_at else now
+            slug = (sc.storyline_key or "").strip().lower() or None
+
+            if slug:
+                self.upsert_storyline(
+                    slug=slug,
+                    title_en=_slug_to_title(slug),
+                    title_vi=_slug_to_title(slug),
+                    event_at=pub_iso,
+                )
+
+            if auto_approve and sc.bucket in ("daily_feed", "perspective", "timeline_only"):
+                review_status = "approved"
+            else:
+                review_status = "draft"
+
+            is_inflection = bool(getattr(sc, "is_inflection_point", True))
+            self._exec(
+                "INSERT INTO clusters ("
+                "id, edition_id, storyline_slug, is_inflection_point, bucket, review_status, "
+                "event_type, best_tier, trust_passed, trust_reason, independent_source_count, "
+                "independent_source_names_json, rehash_count, impact_norm, consensus_norm, "
+                "vn_relevance_norm, novelty_norm, total_score, scoring_mode, clustering_mode, "
+                "title_en, title_vi, bullets_en_json, bullets_vi_json, vn_implication_en, "
+                "vn_implication_vi, reason_en, reason_vi, primary_source_name, primary_tier, "
+                "primary_paywall, primary_via_gnews, primary_url, published_at, created_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    db_cluster_id,
+                    edition_id,
+                    slug,
+                    is_inflection if self.is_postgres else int(is_inflection),
+                    sc.bucket,
+                    review_status,
+                    sc.event_type,
+                    sc.cluster.best_tier,
+                    sc.trust_passed if self.is_postgres else int(sc.trust_passed),
+                    sc.trust_reason,
+                    sc.cluster.independent_source_count,
+                    json.dumps(sc.cluster.independent_source_names, ensure_ascii=False),
+                    sc.cluster.rehash_count,
+                    sc.impact_norm,
+                    sc.consensus_norm,
+                    sc.vn_relevance_norm,
+                    sc.novelty_norm,
+                    sc.total_score,
+                    sc.scoring_mode,
+                    sc.cluster.clustering_mode,
+                    sc.title_en,
+                    sc.title_vi,
+                    json.dumps(sc.bullets_en, ensure_ascii=False),
+                    json.dumps(sc.bullets_vi, ensure_ascii=False),
+                    sc.vn_implication_en,
+                    sc.vn_implication_vi,
+                    sc.reason_en,
+                    sc.reason_vi,
+                    primary.source_name,
+                    primary.tier,
+                    primary.paywall if self.is_postgres else int(primary.paywall),
+                    primary.via_google_news_rss if self.is_postgres else int(primary.via_google_news_rss),
+                    primary.url,
+                    pub_iso,
+                    now,
+                ),
+            )
+            inserted_ids.append(db_cluster_id)
+
+            for art in sc.cluster.articles:
+                canon = art.canonical_url or art.url
+                if self._fetchone("SELECT canonical_url FROM articles WHERE canonical_url = ?", (canon,)):
+                    continue
+                art_pub = art.published_at.isoformat() if art.published_at else None
+                self._exec(
+                    "INSERT INTO articles ("
+                    "canonical_url, cluster_id, source_id, source_name, region, tier, paywall, lang, "
+                    "title, url, summary, cited_outlet, via_google_news_rss, published_at, first_seen_at"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        canon,
+                        db_cluster_id,
+                        art.source_id,
+                        art.source_name,
+                        art.region,
+                        art.tier,
+                        art.paywall if self.is_postgres else int(art.paywall),
+                        art.lang,
+                        art.title,
+                        art.url,
+                        art.summary[:1000],
+                        art.cited_outlet,
+                        art.via_google_news_rss if self.is_postgres else int(art.via_google_news_rss),
+                        art_pub,
+                        now,
+                    ),
+                )
+
+        self._conn.commit()
+        return inserted_ids
+
+    def save_feed_health(self, edition_id: str, health_rows: list[FeedHealth]) -> None:
+        now = _now_iso()
+        for h in health_rows:
+            self._exec(
+                "INSERT INTO feed_health_logs ("
+                "edition_id, source_id, source_name, region, tier, paywall, via_google_news_rss, "
+                "status, http_status, item_count_raw, item_count_kept, error, created_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    edition_id,
+                    h.source_id,
+                    h.source_name,
+                    h.region,
+                    h.tier,
+                    h.paywall if self.is_postgres else int(h.paywall),
+                    h.via_google_news_rss if self.is_postgres else int(h.via_google_news_rss),
+                    h.status,
+                    h.http_status,
+                    h.item_count_raw,
+                    h.item_count_kept,
+                    h.error,
+                    now,
+                ),
+            )
+        self._conn.commit()
+
+    def get_cluster(self, cluster_id: str) -> dict[str, Any] | None:
+        return self._fetchone("SELECT * FROM clusters WHERE id = ?", (cluster_id,))
+
+    def get_cluster_articles(self, cluster_id: str) -> list[dict[str, Any]]:
+        return self._fetchall("SELECT * FROM articles WHERE cluster_id = ?", (cluster_id,))
+
+    def merge_clusters(self, target_id: str, source_ids: list[str]) -> None:
+        target = self.get_cluster(target_id)
+        if not target:
+            raise ValueError(f"Target cluster not found: {target_id}")
+        valid_sources = [sid for sid in source_ids if sid != target_id]
+        if not valid_sources:
+            return
+
+        indep_names = set(json.loads(target["independent_source_names_json"] or "[]"))
+        best_tier = int(target["best_tier"])
+
+        for sid in valid_sources:
+            src = self.get_cluster(sid)
+            if not src:
+                continue
+            best_tier = min(best_tier, int(src["best_tier"]))
+            indep_names.update(json.loads(src["independent_source_names_json"] or "[]"))
+            self._exec("UPDATE articles SET cluster_id = ? WHERE cluster_id = ?", (target_id, sid))
+            self._exec(
+                "UPDATE clusters SET review_status = 'merged', merged_into_id = ? WHERE id = ?",
+                (target_id, sid),
+            )
+
+        sorted_names = sorted(indep_names)
+        trust_passed = best_tier <= 1 or len(sorted_names) >= 2
+        self._exec(
+            "UPDATE clusters SET best_tier = ?, trust_passed = ?, independent_source_count = ?, "
+            "independent_source_names_json = ? WHERE id = ?",
+            (
+                best_tier,
+                trust_passed if self.is_postgres else int(trust_passed),
+                len(sorted_names),
+                json.dumps(sorted_names, ensure_ascii=False),
+                target_id,
+            ),
+        )
+        self._conn.commit()
+
+    def publish_edition(self, edition_id: str, approve_draft_daily: bool = False) -> None:
+        now = _now_iso()
+        if approve_draft_daily:
+            self._exec(
+                "UPDATE clusters SET review_status = 'approved' "
+                "WHERE edition_id = ? AND review_status = 'draft' AND bucket IN ('daily_feed', 'perspective', 'timeline_only')",
+                (edition_id,),
+            )
+        self._exec(
+            "UPDATE editions SET status = 'published', published_at = ? WHERE id = ?",
+            (now, edition_id),
+        )
+        self._conn.commit()

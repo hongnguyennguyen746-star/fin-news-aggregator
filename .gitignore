@@ -3,5 +3,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .env
+.env.local
 output/
+data/
 .superpowers/
+web/node_modules/
+web/.next/
