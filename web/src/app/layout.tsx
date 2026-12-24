@@ -1,16 +1,35 @@
 import type { Metadata } from "next";
+import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["vietnamese", "latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-be-vietnam-pro",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "FinBrief — Global & Vietnam Financial News Intelligence",
+  title: "FinBrief — Phân tích vĩ mô Việt Nam",
   description:
-    "Curated, deduplicated macro & markets briefing from trusted global and Vietnamese sources with Storyline timelines.",
+    "Bản tin phân tích giúp bạn hiểu tin vĩ mô Việt Nam có nghĩa là gì: tăng trưởng, lạm phát, lãi suất, tỷ giá và dòng vốn lớn.",
 };
+
+const COLOR_SCHEME_INIT = `try{var m=document.querySelector('meta[name="color-scheme"]');if(m){var v=localStorage.getItem('finbrief_scheme');m.content=(v==='light'||v==='dark')?v:'light dark';}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="vi" className={beVietnamPro.variable} suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: COLOR_SCHEME_INIT }} />
+      </head>
+      <body className="min-h-screen antialiased">
+        <a href="#main-content" className="skip-link">
+          Bỏ qua tới nội dung chính
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

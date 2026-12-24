@@ -2,289 +2,194 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ExternalLink, Layers } from "lucide-react";
-import type { ClusterRecord, EditionRecord } from "@/lib/db";
+import type { ClusterRecord } from "@/lib/db";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
 
-const SLOT_LABELS: Record<string, string> = {
-  morning: "Morning Edition (Pre-Open)",
-  midday: "Midday Edition",
-  evening: "Evening Edition (Post-Close)",
-};
+function formatRelativeTime(iso: string | null, lang: "vi" | "en"): string {
+  if (!iso) return "";
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return iso.slice(0, 10);
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 60) {
+    return lang === "vi" ? `${diffMin} phút trước` : `${diffMin}m ago`;
+  }
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 48) {
+    return lang === "vi" ? `${diffH} giờ trước` : `${diffH}h ago`;
+  }
+  const diffD = Math.floor(diffH / 24);
+  return lang === "vi" ? `${diffD} ngày trước` : `${diffD}d ago`;
+}
 
 export function NewsBriefClient({
   clusters,
-  editions,
+  storylineLabels,
 }: {
   clusters: ClusterRecord[];
-  editions: EditionRecord[];
+  storylineLabels: Record<string, { vi: string; en: string }>;
 }) {
-  const { lang, updateLang, dark, toggleDark } = useLangAndTheme();
-  const [tab, setTab] = useState<"daily_feed" | "perspective">("daily_feed");
+  const { lang, updateLang, toggleTheme } = useLangAndTheme();
   const [query, setQuery] = useState("");
+  const [selectedSlug, setSelectedSlug] = useState("");
 
-  const filtered = useMemo(() => {
+  const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return clusters.filter((c) => {
-      if (c.bucket !== tab) return false;
+      if (c.bucket !== "daily_feed") return false;
+      if (selectedSlug && c.storyline_slug !== selectedSlug) return false;
       if (!q) return true;
       const hay = [
-        c.title_en,
         c.title_vi,
-        c.storyline_slug || "",
+        c.title_en,
+        c.so_what_vi,
+        c.so_what_en,
         c.primary_source_name,
-        c.vn_implication_en,
-        c.vn_implication_vi,
+        c.storyline_slug ? storylineLabels[c.storyline_slug]?.vi || "" : "",
+        c.storyline_slug ? storylineLabels[c.storyline_slug]?.en || "" : "",
       ]
         .join(" ")
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [clusters, tab, query]);
+  }, [clusters, query, selectedSlug, storylineLabels]);
 
-  const groupedByEdition = useMemo(() => {
-    const map = new Map<string, { label: string; items: ClusterRecord[] }>();
-    for (const item of filtered) {
-      const key = item.edition_id;
-      const slotLabel = SLOT_LABELS[item.edition_slot || ""] || item.edition_slot || "Edition";
-      const label = item.edition_date ? `${item.edition_date} · ${slotLabel}` : key;
-      const group = map.get(key) || { label, items: [] };
-      group.items.push(item);
-      map.set(key, group);
+  const activeTopics = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of clusters) {
+      if (c.bucket === "daily_feed" && c.storyline_slug) {
+        set.add(c.storyline_slug);
+      }
     }
-    return Array.from(map.entries());
-  }, [filtered]);
-
-  const dailyCount = clusters.filter((c) => c.bucket === "daily_feed").length;
-  const perspCount = clusters.filter((c) => c.bucket === "perspective").length;
+    return Array.from(set).filter((slug) => Boolean(storylineLabels[slug]));
+  }, [clusters, storylineLabels]);
 
   return (
-    <div className="max-w-4xl mx-auto px-5 py-8">
-      <Masthead
-        activeNav="brief"
-        lang={lang}
-        onLangChange={updateLang}
-        dark={dark}
-        onToggleDark={toggleDark}
-      />
+    <div className="max-w-[720px] mx-auto px-4 sm:px-5 py-6 sm:py-10">
+      <Masthead activeNav="brief" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTab("daily_feed")}
-            className="px-4 py-1.5 rounded-full text-sm font-semibold border cursor-pointer"
-            style={
-              tab === "daily_feed"
-                ? { background: "var(--ink)", color: "var(--bg)", borderColor: "var(--ink)" }
-                : { background: "var(--surface)", color: "var(--ink)", borderColor: "var(--line)" }
-            }
-          >
-            Daily Brief ({dailyCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("perspective")}
-            className="px-4 py-1.5 rounded-full text-sm font-semibold border cursor-pointer"
-            style={
-              tab === "perspective"
-                ? { background: "var(--ink)", color: "var(--bg)", borderColor: "var(--ink)" }
-                : { background: "var(--surface)", color: "var(--ink)", borderColor: "var(--line)" }
-            }
-          >
-            Perspective ({perspCount})
-          </button>
-        </div>
+      <main id="main-content">
+        <div className="mb-6 space-y-3">
+          <div>
+            <label htmlFor="brief-search" className="sr-only">
+              {lang === "vi" ? "Tìm kiếm bản tin" : "Search briefing"}
+            </label>
+            <input
+              id="brief-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                lang === "vi"
+                  ? "Tìm tiêu đề, chủ đề, nguồn tin…"
+                  : "Search headline, topic, or source…"
+              }
+              className="w-full min-h-[44px] px-3.5 text-[15px] rounded-md border"
+              style={{
+                borderColor: "var(--line)",
+                background: "var(--surface)",
+                color: "var(--ink)",
+              }}
+            />
+          </div>
 
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search headline, storyline, source…"
-          className="px-3 py-1.5 text-sm rounded-md border w-full sm:w-64"
-          style={{ borderColor: "var(--line)", background: "var(--surface)", color: "var(--ink)" }}
-        />
-      </div>
-
-      {editions.length === 0 || groupedByEdition.length === 0 ? (
-        <div
-          className="rounded-lg border border-dashed p-10 text-center text-sm"
-          style={{ borderColor: "var(--line)", background: "var(--surface)", color: "var(--muted)" }}
-        >
-          <p className="font-semibold text-base mb-1" style={{ color: "var(--ink)" }}>
-            No published items in this view yet.
-          </p>
-          <p>
-            Run <code className="px-1.5 py-0.5 rounded" style={{ background: "var(--surface-alt)" }}>python -m src.ingest --auto-publish</code> or approve drafts in{" "}
-            <Link href="/admin" className="underline" style={{ color: "var(--accent)" }}>
-              /admin
-            </Link>
-            .
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-10">
-          {groupedByEdition.map(([edId, group]) => (
-            <section key={edId}>
-              <div
-                className="flex items-center justify-between border-b pb-2 mb-5 text-xs font-semibold uppercase tracking-wider"
-                style={{ borderColor: "var(--line)", color: "var(--accent)" }}
+          {activeTopics.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedSlug("")}
+                className="min-h-[36px] px-2.5 text-[13px] font-medium cursor-pointer border-b"
+                style={{
+                  color: selectedSlug === "" ? "var(--accent)" : "var(--muted)",
+                  borderColor: selectedSlug === "" ? "var(--accent)" : "transparent",
+                }}
               >
-                <span>{group.label}</span>
-                <span>{group.items.length} stories</span>
-              </div>
-
-              <div className="divide-y" style={{ borderColor: "var(--line)" }}>
-                {group.items.map((item) => {
-                  const primaryTitle = lang === "vi" ? item.title_vi : item.title_en;
-                  const bullets = lang === "vi" && item.bullets_vi.length ? item.bullets_vi : item.bullets_en;
-                  const vnImp = lang === "vi" ? item.vn_implication_vi : item.vn_implication_en;
-                  const reason = lang === "vi" ? item.reason_vi : item.reason_en;
-
-                  return (
-                    <article key={item.id} className="py-6 first:pt-0">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 text-xs mb-2">
-                            <span
-                              className="px-2 py-0.5 rounded font-semibold"
-                              style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
-                            >
-                              Tier {item.best_tier}
-                            </span>
-                            <span className="font-semibold" style={{ color: "var(--ink)" }}>
-                              {item.primary_source_name}
-                            </span>
-                            <span style={{ color: "var(--muted)" }}>
-                              · {item.independent_source_count} independent source
-                              {item.independent_source_count > 1 ? "s" : ""}
-                            </span>
-                            {item.rehash_count > 0 && (
-                              <span style={{ color: "var(--muted)" }}>
-                                · {item.rehash_count} rehash collapsed
-                              </span>
-                            )}
-                            {item.primary_via_gnews && (
-                              <span
-                                className="px-1.5 py-0.5 rounded text-[11px]"
-                                style={{ background: "var(--warn-bg)", color: "var(--warn)" }}
-                              >
-                                via Google News RSS
-                              </span>
-                            )}
-                            {item.storyline_slug && (
-                              <Link
-                                href={`/storylines/${encodeURIComponent(item.storyline_slug)}`}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium hover:underline"
-                                style={{ background: "var(--surface-alt)", color: "var(--accent)" }}
-                              >
-                                <Layers size={11} />#{item.storyline_slug}
-                              </Link>
-                            )}
-                          </div>
-
-                          <h2 className="font-editorial text-xl font-bold leading-snug mb-1">
-                            <a
-                              href={item.primary_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="hover:underline inline-flex items-baseline gap-1.5"
-                            >
-                              <span>{primaryTitle}</span>
-                              <ExternalLink size={13} className="inline shrink-0 opacity-60" />
-                            </a>
-                          </h2>
-
-                          {lang === "both" && item.title_vi && item.title_vi !== item.title_en && (
-                            <p className="text-sm mb-2" style={{ color: "var(--muted)" }}>
-                              {item.title_vi}
-                            </p>
-                          )}
-
-                          {bullets.length > 0 && (
-                            <ul className="list-disc pl-5 mt-2 space-y-1 text-sm">
-                              {bullets.map((b, i) => (
-                                <li key={i}>{b}</li>
-                              ))}
-                            </ul>
-                          )}
-
-                          {vnImp && (
-                            <div
-                              className="mt-3 px-3 py-2 rounded-md text-xs border-l-2"
-                              style={{
-                                background: "var(--surface-alt)",
-                                borderColor: "var(--accent)",
-                              }}
-                            >
-                              <span className="font-semibold uppercase tracking-wide mr-1.5" style={{ color: "var(--accent)" }}>
-                                Vietnam Impact:
-                              </span>
-                              <span>{vnImp}</span>
-                            </div>
-                          )}
-
-                          <details className="mt-3 text-xs" style={{ color: "var(--muted)" }}>
-                            <summary className="cursor-pointer font-medium hover:underline">
-                              Why selected · Score {item.total_score.toFixed(1)}/100
-                              {item.reference_sources.length > 0
-                                ? ` · ${item.reference_sources.length} reference source(s)`
-                                : ""}
-                            </summary>
-                            <div className="mt-2 space-y-2 pl-2">
-                              <p>{reason}</p>
-                              <div className="flex flex-wrap gap-2 font-mono text-[11px]">
-                                <span className="px-2 py-0.5 rounded" style={{ background: "var(--surface-alt)" }}>
-                                  Impact {item.impact_norm}
-                                </span>
-                                <span className="px-2 py-0.5 rounded" style={{ background: "var(--surface-alt)" }}>
-                                  Consensus {item.consensus_norm}
-                                </span>
-                                <span className="px-2 py-0.5 rounded" style={{ background: "var(--surface-alt)" }}>
-                                  VN Rel {item.vn_relevance_norm}
-                                </span>
-                                <span className="px-2 py-0.5 rounded" style={{ background: "var(--surface-alt)" }}>
-                                  Novelty {item.novelty_norm}
-                                </span>
-                              </div>
-                              {item.reference_sources.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                  <span className="font-semibold">Sources / Đối chiếu:</span>
-                                  {item.reference_sources.map((ref, idx) => (
-                                    <a
-                                      key={idx}
-                                      href={ref.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="underline"
-                                      style={{ color: "var(--accent)" }}
-                                    >
-                                      {ref.source_name} (T{ref.tier}
-                                      {ref.paywall ? ", paywall" : ""})
-                                    </a>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </details>
-                        </div>
-
-                        <div
-                          className="shrink-0 w-14 text-center py-2 rounded-md font-bold text-base tabular-nums"
-                          style={{ background: "var(--good-bg)", color: "var(--good)" }}
-                          title="Rubric score (0-100)"
-                        >
-                          {item.total_score.toFixed(1)}
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                {lang === "vi" ? "Tất cả" : "All"}
+              </button>
+              {activeTopics.map((slug) => {
+                const label = lang === "vi" ? storylineLabels[slug].vi : storylineLabels[slug].en;
+                const active = selectedSlug === slug;
+                return (
+                  <button
+                    key={slug}
+                    type="button"
+                    onClick={() => setSelectedSlug(active ? "" : slug)}
+                    className="min-h-[36px] px-2.5 text-[13px] font-medium cursor-pointer border-b"
+                    style={{
+                      color: active ? "var(--accent)" : "var(--muted)",
+                      borderColor: active ? "var(--accent)" : "transparent",
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
-      )}
+
+        <h1 className="sr-only">
+          {lang === "vi" ? "Bản tin vĩ mô Việt Nam" : "Vietnam Macro Briefing"}
+        </h1>
+
+        {visible.length === 0 ? (
+          <div className="py-12 border-t text-[15px]" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
+            {lang === "vi"
+              ? "Chưa có tin vĩ mô nào khớp bộ lọc hiện tại."
+              : "No macro stories match your current filter."}
+          </div>
+        ) : (
+          <ul className="divide-y border-t border-b" style={{ borderColor: "var(--line)" }}>
+            {visible.map((item) => {
+              const title = lang === "vi" ? item.title_vi : item.title_en;
+              const topic = item.storyline_slug
+                ? lang === "vi"
+                  ? storylineLabels[item.storyline_slug]?.vi
+                  : storylineLabels[item.storyline_slug]?.en
+                : null;
+              const isTitleOnly = item.evidence_level === "title_only";
+              const soWhat = isTitleOnly
+                ? lang === "vi"
+                  ? "Chưa đủ dữ kiện"
+                  : "Insufficient evidence (headline only)"
+                : (lang === "vi" ? item.so_what_vi || item.vn_implication_vi : item.so_what_en || item.vn_implication_en);
+              const relTime = formatRelativeTime(item.published_at, lang);
+
+              return (
+                <li key={item.id} className="py-5">
+                  <article>
+                    {topic ? (
+                      <div className="text-[13px] font-medium mb-1.5" style={{ color: "var(--accent)" }}>
+                        {topic}
+                      </div>
+                    ) : null}
+
+                    <h2 className="text-[19px] leading-[1.4] font-bold mb-1.5">
+                      <Link
+                        href={`/news/${encodeURIComponent(item.id)}`}
+                        className="hover:underline inline-block min-h-[28px]"
+                        style={{ color: "var(--ink)" }}
+                      >
+                        <span className="line-clamp-3">{title}</span>
+                      </Link>
+                    </h2>
+
+                    {soWhat ? (
+                      <p className="text-[15px] leading-[1.6] mb-2" style={{ color: isTitleOnly ? "var(--muted)" : "var(--ink)" }}>
+                        {soWhat}
+                      </p>
+                    ) : null}
+
+                    <div className="text-[13px] tabular-nums" style={{ color: "var(--muted)" }}>
+                      <span>{item.primary_source_name}</span>
+                      {relTime ? <span>{`, ${relTime}`}</span> : null}
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </main>
     </div>
   );
 }

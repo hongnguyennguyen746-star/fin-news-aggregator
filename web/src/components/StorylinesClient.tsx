@@ -1,67 +1,56 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Layers } from "lucide-react";
 import type { StorylineSummary } from "@/lib/db";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
 
 export function StorylinesClient({ storylines }: { storylines: StorylineSummary[] }) {
-  const { lang, updateLang, dark, toggleDark } = useLangAndTheme();
+  const { lang, updateLang, toggleTheme } = useLangAndTheme();
 
   return (
-    <div className="max-w-4xl mx-auto px-5 py-8">
-      <Masthead
-        activeNav="storylines"
-        lang={lang}
-        onLangChange={updateLang}
-        dark={dark}
-        onToggleDark={toggleDark}
-      />
+    <div className="max-w-[720px] mx-auto px-4 sm:px-5 py-6 sm:py-10">
+      <Masthead activeNav="storylines" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} />
 
-      <div className="mb-6">
-        <h1 className="font-editorial text-2xl font-bold mb-1">Active Macro &amp; Market Storylines</h1>
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
-          Long-running financial themes tracked chronologically. Major inflection points surface to Daily Brief;
-          background updates archive quietly inside each timeline.
-        </p>
-      </div>
+      <main id="main-content">
+        <div className="mb-6">
+          <h1 className="text-[28px] leading-[1.3] font-bold mb-1.5">
+            {lang === "vi" ? "Chủ đề vĩ mô đang theo dõi" : "Tracked Macro Topics"}
+          </h1>
+          <p className="text-[15px]" style={{ color: "var(--muted)" }}>
+            {lang === "vi"
+              ? "Chỉ hiển thị các chủ đề đã có từ 2 sự kiện trở lên."
+              : "Only topics with at least 2 logged events appear here."}
+          </p>
+        </div>
 
-      {storylines.length === 0 ? (
-        <div
-          className="rounded-lg border border-dashed p-10 text-center text-sm"
-          style={{ borderColor: "var(--line)", background: "var(--surface)", color: "var(--muted)" }}
-        >
-          No published storylines yet.
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {storylines.map((s) => (
-            <Link
-              key={s.slug}
-              href={`/storylines/${encodeURIComponent(s.slug)}`}
-              className="block rounded-lg border p-4 transition-colors hover:opacity-90"
-              style={{ borderColor: "var(--line)", background: "var(--surface)" }}
-            >
-              <div className="flex items-center justify-between text-xs mb-1.5" style={{ color: "var(--accent)" }}>
-                <span className="inline-flex items-center gap-1 font-mono font-semibold">
-                  <Layers size={12} />#{s.slug}
-                </span>
-                <ArrowRight size={14} />
-              </div>
-              <h2 className="font-editorial text-lg font-bold leading-snug mb-1">
-                {lang === "vi" ? s.title_vi : s.title_en}
-              </h2>
-              <div className="flex items-center gap-3 text-xs tabular-nums" style={{ color: "var(--muted)" }}>
-                <span>{s.major_count} major</span>
-                <span>·</span>
-                <span>{s.event_count} total events</span>
-                <span>·</span>
-                <span>Updated {s.last_event_at.slice(0, 10)}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
+        {storylines.length === 0 ? (
+          <div className="py-12 border-t text-[15px]" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
+            {lang === "vi"
+              ? "Chưa có chủ đề nào đủ 2 sự kiện."
+              : "No topics have reached 2 events yet."}
+          </div>
+        ) : (
+          <ul className="divide-y border-t border-b" style={{ borderColor: "var(--line)" }}>
+            {storylines.map((s) => (
+              <li key={s.slug} className="py-4">
+                <Link href={`/storylines/${encodeURIComponent(s.slug)}`} className="block group min-h-[44px]">
+                  <h2
+                    className="text-[19px] leading-[1.4] font-bold group-hover:underline"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    {lang === "vi" ? s.title_vi : s.title_en}
+                  </h2>
+                  <p className="text-[13px] tabular-nums mt-1" style={{ color: "var(--muted)" }}>
+                    {lang === "vi"
+                      ? `${s.major_count} bước ngoặt · ${s.event_count} sự kiện · Cập nhật ${s.last_event_at.slice(0, 10)}`
+                      : `${s.major_count} major · ${s.event_count} events · Updated ${s.last_event_at.slice(0, 10)}`}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
     </div>
   );
 }

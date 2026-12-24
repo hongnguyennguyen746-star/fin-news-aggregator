@@ -20,7 +20,7 @@ export function AdminClient({
   health: FeedHealthRow[];
 }) {
   const router = useRouter();
-  const { lang, updateLang, dark, toggleDark } = useLangAndTheme();
+  const { lang, updateLang, toggleTheme } = useLangAndTheme();
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [tab, setTab] = useState<AdminTab>("daily_feed");
@@ -139,15 +139,15 @@ export function AdminClient({
   if (!authenticated) {
     return (
       <div className="max-w-4xl mx-auto px-5 py-8">
-        <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} dark={dark} onToggleDark={toggleDark} />
+        <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} showAdminNav={true} />
         <form
           onSubmit={handleLogin}
           className="max-w-sm mx-auto mt-12 rounded-lg border p-6 space-y-4"
           style={{ borderColor: "var(--line)", background: "var(--surface)" }}
         >
-          <h1 className="font-editorial text-xl font-bold">Admin Review Queue</h1>
+          <h1 className="text-xl font-bold">Admin Review Queue</h1>
           <p className="text-xs" style={{ color: "var(--muted)" }}>
-            Enter <code>ADMIN_PASSWORD</code> from your environment (local default: <code>admin123</code>).
+            Nhập <code>ADMIN_PASSWORD</code> được cấu hình trên máy chủ.
           </p>
           <input
             type="password"
@@ -159,7 +159,7 @@ export function AdminClient({
             required
           />
           {loginError && (
-            <p className="text-xs font-semibold" style={{ color: "var(--bad)" }}>
+            <p className="text-xs font-semibold" style={{ color: "var(--negative)" }}>
               {loginError}
             </p>
           )}
@@ -178,7 +178,7 @@ export function AdminClient({
 
   return (
     <div className="max-w-5xl mx-auto px-5 py-8">
-      <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} dark={dark} onToggleDark={toggleDark} />
+      <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} showAdminNav={true} />
 
       <div
         className="rounded-lg border p-4 mb-6 flex flex-wrap items-center justify-between gap-3"
@@ -195,8 +195,8 @@ export function AdminClient({
                 className="px-2 py-0.5 rounded text-xs font-semibold"
                 style={
                   edition.status === "published"
-                    ? { background: "var(--good-bg)", color: "var(--good)" }
-                    : { background: "var(--warn-bg)", color: "var(--warn)" }
+                    ? { background: "var(--surface)", color: "var(--positive)" }
+                    : { background: "var(--surface)", color: "var(--muted)" }
                 }
               >
                 {edition.status}
@@ -217,7 +217,7 @@ export function AdminClient({
               disabled={busy}
               onClick={handleMerge}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer"
-              style={{ background: "var(--warn-bg)", color: "var(--warn)" }}
+              style={{ background: "var(--surface)", color: "var(--ink)", border: "1px solid var(--line)" }}
             >
               <GitMerge size={14} /> Merge {selectedIds.length} selected
             </button>
@@ -228,7 +228,7 @@ export function AdminClient({
               disabled={busy}
               onClick={handlePublish}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold cursor-pointer"
-              style={{ background: "var(--good)", color: "#ffffff" }}
+              style={{ background: "var(--accent)", color: "#ffffff" }}
             >
               <Send size={13} /> Publish Edition
             </button>
@@ -247,7 +247,7 @@ export function AdminClient({
       {notice && (
         <div
           className="mb-4 px-3 py-2 rounded-md text-xs font-semibold"
-          style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+          style={{ background: "var(--surface)", color: "var(--accent)" }}
         >
           {notice}
         </div>
@@ -342,10 +342,10 @@ export function AdminClient({
                           className="px-1.5 py-0.5 rounded font-semibold uppercase text-[10px]"
                           style={
                             c.review_status === "approved"
-                              ? { background: "var(--good-bg)", color: "var(--good)" }
+                              ? { background: "var(--surface)", color: "var(--positive)" }
                               : c.review_status === "hidden"
-                                ? { background: "var(--bad-bg)", color: "var(--bad)" }
-                                : { background: "var(--warn-bg)", color: "var(--warn)" }
+                                ? { background: "var(--surface)", color: "var(--negative)" }
+                                : { background: "var(--surface)", color: "var(--muted)" }
                           }
                         >
                           {c.review_status}
@@ -359,6 +359,9 @@ export function AdminClient({
                             #{c.storyline_slug}
                           </span>
                         )}
+                        <span className="font-mono" style={{ color: "var(--muted)" }}>
+                          {c.evidence_level}
+                        </span>
                       </div>
 
                       {isEditing ? (
@@ -416,10 +419,10 @@ export function AdminClient({
                         </div>
                       ) : (
                         <>
-                          <h3 className="font-editorial font-bold text-base leading-snug">{c.title_en}</h3>
-                          {c.title_vi && c.title_vi !== c.title_en && (
+                          <h3 className="font-bold text-base leading-snug">{c.title_vi || c.title_en}</h3>
+                          {c.title_en && c.title_en !== c.title_vi && (
                             <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                              {c.title_vi}
+                              {c.title_en}
                             </p>
                           )}
                         </>
@@ -450,7 +453,7 @@ export function AdminClient({
                       disabled={busy}
                       onClick={() => patchCluster(c.id, { review_status: "approved" }, "Approved cluster.")}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer"
-                      style={{ background: "var(--good-bg)", color: "var(--good)" }}
+                      style={{ background: "var(--surface)", color: "var(--positive)", border: "1px solid var(--line)" }}
                     >
                       <Check size={13} /> Approve
                     </button>
@@ -459,7 +462,7 @@ export function AdminClient({
                       disabled={busy}
                       onClick={() => patchCluster(c.id, { review_status: "hidden" }, "Hidden cluster.")}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer"
-                      style={{ background: "var(--bad-bg)", color: "var(--bad)" }}
+                      style={{ background: "var(--surface)", color: "var(--negative)", border: "1px solid var(--line)" }}
                     >
                       <EyeOff size={13} /> Hide
                     </button>

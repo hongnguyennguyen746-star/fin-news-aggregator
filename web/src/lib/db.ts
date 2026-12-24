@@ -324,6 +324,20 @@ export async function getClusterDetail(id: string): Promise<ClusterRecord | null
   return enriched[0] || null;
 }
 
+export async function getAllStorylineLabels(): Promise<Record<string, { vi: string; en: string }>> {
+  const rows = await queryAll<Record<string, unknown>>(
+    `SELECT slug, title_en, title_vi FROM storylines`
+  );
+  const map: Record<string, { vi: string; en: string }> = {};
+  for (const r of rows) {
+    map[String(r.slug)] = {
+      vi: String(r.title_vi),
+      en: String(r.title_en),
+    };
+  }
+  return map;
+}
+
 export async function getStorylines(): Promise<StorylineSummary[]> {
   const rows = await queryAll<Record<string, unknown>>(
     `SELECT s.slug, s.title_en, s.title_vi, s.summary_en, s.summary_vi, s.status, s.last_event_at,

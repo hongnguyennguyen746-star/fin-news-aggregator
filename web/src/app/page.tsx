@@ -1,9 +1,12 @@
-import { getPublicClusters, getPublishedEditions } from "@/lib/db";
+import { getAllStorylineLabels, getPublicClusters } from "@/lib/db";
 import { NewsBriefClient } from "@/components/NewsBriefClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [clusters, editions] = await Promise.all([getPublicClusters(), getPublishedEditions(6)]);
-  return <NewsBriefClient clusters={clusters} editions={editions} />;
+  const [clusters, storylineLabels] = await Promise.all([
+    getPublicClusters(),
+    getAllStorylineLabels(),
+  ]);
+  return <NewsBriefClient clusters={clusters} storylineLabels={storylineLabels} />;
 }
