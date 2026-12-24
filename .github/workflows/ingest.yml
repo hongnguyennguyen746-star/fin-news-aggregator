@@ -1,0 +1,51 @@
+name: Ingest Financial News Editions
+
+on:
+  schedule:
+    # 07:30 ICT (00:30 UTC), 12:15 ICT (05:15 UTC), 18:30 ICT (11:30 UTC)
+    - cron: "30 0 * * *"
+    - cron: "15 5 * * *"
+    - cron: "30 11 * * *"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Edition slot (morning / midday / evening)"
+        required: false
+        default: "morning"
+      hours:
+        description: "Lookback window in hours"
+        required: false
+        default: "24"
+      auto_publish:
+        description: "Auto-publish immediately without /admin review"
+        type: boolean
+        default: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pipeline dependencies
+        run: pip install -e . "psycopg[binary]>=3.2"
+
+      - name: Run incremental ingest into Supabase Postgres
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_CHAT_MODEL: ${{ vars.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_EMBED_MODEL: ${{ vars.GEMINI_EMBED_MODEL || 'gemini-embedding-001' }}
+        run: |
+          ARGS="--hours ${{ inputs.hours || '24' }}"
+          if [ -n "${{ inputs.slot }}" ]; then
+            ARGS="$ARGS --slot ${{ inputs.slot }}"
+          fi
+          if [ "${{ inputs.auto_publish }}" = "true" ]; then
+            ARGS="$ARGS --auto-publish"
+          fi
+          python -m src.ingest $ARGS
