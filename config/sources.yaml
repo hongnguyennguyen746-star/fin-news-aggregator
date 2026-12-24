@@ -137,13 +137,23 @@ sources:
     via_google_news_rss: false
 
   # --- VIETNAM TIER 0 (Official regulators & agencies) ---
+  - id: baochinhphu
+    name: Báo Chính phủ
+    region: vn
+    tier: 0
+    paywall: false
+    lang: vi
+    url: https://baochinhphu.vn/rss/kinh-te.rss
+    fallback_url: "https://news.google.com/rss/search?q=site:baochinhphu.vn+(GDP+OR+CPI+OR+l%C3%A3i+su%E1%BA%A5t+OR+t%E1%BB%B7+gi%C3%A1+OR+t%C3%ADn+d%E1%BB%A5ng+OR+FDI)+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: false
+
   - id: sbv
     name: NHNN (SBV)
     region: vn
     tier: 0
     paywall: false
     lang: vi
-    url: "https://news.google.com/rss/search?q=site:sbv.gov.vn+when:7d&hl=vi&gl=VN&ceid=VN:vi"
+    url: "https://news.google.com/rss/search?q=(site:sbv.gov.vn+OR+(%22Ng%C3%A2n+h%C3%A0ng+Nh%C3%A0+n%C6%B0%E1%BB%9Bc%22+AND+(t%C3%ADn+d%E1%BB%A5ng+OR+t%E1%BB%B7+gi%C3%A1+OR+l%C3%A3i+su%E1%BA%A5t)))+when:7d&hl=vi&gl=VN&ceid=VN:vi"
     via_google_news_rss: true
 
   - id: gso
@@ -161,7 +171,7 @@ sources:
     tier: 0
     paywall: false
     lang: vi
-    url: "https://news.google.com/rss/search?q=site:mof.gov.vn+-%22th%E1%BA%A9m+%C4%91%E1%BB%8Bnh+vi%C3%AAn%22+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    url: "https://news.google.com/rss/search?q=site:mof.gov.vn+-%22th%E1%BA%A9m+%C4%91%E1%BB%8Bnh+vi%C3%AAn%22+when:7d&hl=vi&gl=VN&ceid=VN:vi"
     via_google_news_rss: true
 
   # --- VIETNAM TIER 2 (Established Vietnamese business & finance press) ---

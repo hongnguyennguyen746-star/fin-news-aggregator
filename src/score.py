@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from src.models import EventCluster, ScoredCluster, WeightsConfig
+from src.models import EventCluster, ScoredCluster, StorylineConfig, WeightsConfig
 
 _POLICY_HIGH_KEYWORDS = (
     "interest rate",
@@ -236,13 +236,84 @@ def _clamp(val: float) -> float:
     return round(max(0.0, min(100.0, val)), 1)
 
 
-def _heuristic_score(cluster: EventCluster, weights: WeightsConfig) -> ScoredCluster:
+def detect_evidence_level(cluster: EventCluster) -> str:
+    best_len = 0
+    for art in cluster.articles:
+        summary = (art.summary or "").strip()
+        if not summary or _is_redundant_summary(art.title, summary):
+            continue
+        if art.via_google_news_rss and len(summary) < 120:
+            # Google News RSS often appends just publisher name or tiny stub.
+            continue
+        if len(summary) > best_len:
+            best_len = len(summary)
+    if best_len >= 600:
+        return "full_text"
+    if best_len >= 60:
+        return "snippet"
+    return "title_only"
+
+
+def match_storyline_slug(
+    text: str,
+    raw_slug: str,
+    curated_storylines: list[StorylineConfig] | None,
+) -> str:
+    if not curated_storylines:
+        return (raw_slug or "").strip().lower()
+    norm_raw = (raw_slug or "").strip().lower()
+    by_slug = {s.slug for s in curated_storylines}
+    if norm_raw in by_slug:
+        return norm_raw
+    hay_slug = norm_raw.replace("-", " ")
+    hay_text = (text or "").lower()
+    for s in curated_storylines:
+        if norm_raw and any(alias == norm_raw or alias in hay_slug or hay_slug in alias for alias in s.aliases):
+            return s.slug
+    for s in curated_storylines:
+        if any(alias in hay_text for alias in s.aliases):
+            return s.slug
+    return ""
+
+
+def _enforce_title_only(sc: ScoredCluster) -> ScoredCluster:
+    sc.evidence_level = "title_only"
+    sc.confidence = "low"
+    sc.facts_en = []
+    sc.facts_vi = []
+    sc.so_what_en = "Insufficient evidence (headline only)."
+    sc.so_what_vi = "Chưa đủ dữ kiện"
+    sc.transmission_en = []
+    sc.transmission_vi = []
+    sc.winners_en = []
+    sc.winners_vi = []
+    sc.losers_en = []
+    sc.losers_vi = []
+    sc.watch_next_en = []
+    sc.watch_next_vi = []
+    sc.bullets_en = []
+    sc.bullets_vi = []
+    sc.vn_implication_en = ""
+    sc.vn_implication_vi = ""
+    return sc
+
+
+def _heuristic_score(
+    cluster: EventCluster,
+    weights: WeightsConfig,
+    curated_storylines: list[StorylineConfig] | None = None,
+) -> ScoredCluster:
     primary = cluster.primary_article
     title_lower = primary.title.lower()
     blob = f"{primary.title} {primary.summary}".lower()
     trust_passed, trust_reason = passes_trust_gate(cluster)
     event_type = _detect_event_type(blob, title_lower)
-    storyline_key = _detect_storyline(blob)
+    storyline_key = (
+        match_storyline_slug(blob, "", curated_storylines)
+        if curated_storylines
+        else _detect_storyline(blob)
+    )
+    evidence_level = detect_evidence_level(cluster)
 
     # 1. Impact (0..100)
     impact = 32.0
@@ -315,7 +386,7 @@ def _heuristic_score(cluster: EventCluster, weights: WeightsConfig) -> ScoredClu
     bullets_en = [short_summary] if short_summary else []
     bullets_vi = [short_summary] if (short_summary and primary.lang == "vi") else []
 
-    return ScoredCluster(
+    sc = ScoredCluster(
         cluster=cluster,
         trust_passed=trust_passed,
         trust_reason=trust_reason,
@@ -336,7 +407,14 @@ def _heuristic_score(cluster: EventCluster, weights: WeightsConfig) -> ScoredClu
         bullets_vi=bullets_vi,
         vn_implication_en="",
         vn_implication_vi="",
+        evidence_level=evidence_level,
+        confidence="low" if evidence_level == "title_only" else "medium",
+        facts_en=bullets_en,
+        facts_vi=bullets_vi,
     )
+    if evidence_level == "title_only":
+        return _enforce_title_only(sc)
+    return sc
 
 
 def _strip_json_fences(raw: str) -> str:
@@ -347,19 +425,36 @@ def _strip_json_fences(raw: str) -> str:
     return text.strip()
 
 
+def _as_str_list(val: Any, max_items: int = 4) -> list[str]:
+    if not isinstance(val, list):
+        return []
+    return [str(x).strip() for x in val if str(x).strip()][:max_items]
+
+
 def _build_scored_from_dict(
     cluster: EventCluster,
     data: dict[str, Any],
     weights: WeightsConfig,
+    curated_storylines: list[StorylineConfig] | None = None,
 ) -> ScoredCluster:
     primary = cluster.primary_article
     trust_passed, trust_reason = passes_trust_gate(cluster)
+    evidence_level = detect_evidence_level(cluster)
+
     event_type = str(data.get("event_type", "hard_event")).strip().lower()
     if event_type not in ("hard_event", "perspective", "noise"):
         event_type = "hard_event"
-    storyline_key = str(data.get("storyline_key", "")).strip().lower()
+    raw_slug = str(data.get("storyline_key", "")).strip().lower()
+    storyline_key = match_storyline_slug(
+        f"{primary.title} {primary.summary}", raw_slug, curated_storylines
+    )
     raw_inflection = data.get("is_inflection_point", True)
     is_inflection = bool(raw_inflection) if isinstance(raw_inflection, bool) else str(raw_inflection).lower() != "false"
+
+    confidence = str(data.get("confidence", "medium")).strip().lower()
+    if confidence not in ("low", "medium", "high"):
+        confidence = "medium"
+
     impact_norm = _clamp(float(data["impact"]))
     consensus_norm = _clamp(float(data["consensus"]))
     vn_relevance_norm = _clamp(float(data["vn_relevance"]))
@@ -370,7 +465,30 @@ def _build_scored_from_dict(
     if bucket == "daily_feed" and storyline_key and not is_inflection:
         bucket = "timeline_only"
 
-    return ScoredCluster(
+    facts_en = _as_str_list(data.get("facts_en") or data.get("bullets_en"), max_items=4)
+    facts_vi = _as_str_list(data.get("facts_vi") or data.get("bullets_vi"), max_items=4)
+    so_what_en = str(data.get("so_what_en") or data.get("vn_implication_en") or "").strip()
+    so_what_vi = str(data.get("so_what_vi") or data.get("vn_implication_vi") or "").strip()
+    transmission_en = _as_str_list(data.get("transmission_en"), max_items=3)
+    transmission_vi = _as_str_list(data.get("transmission_vi"), max_items=3)
+    winners_en = _as_str_list(data.get("winners_en"), max_items=3)
+    winners_vi = _as_str_list(data.get("winners_vi"), max_items=3)
+    losers_en = _as_str_list(data.get("losers_en"), max_items=3)
+    losers_vi = _as_str_list(data.get("losers_vi"), max_items=3)
+    watch_next_en = _as_str_list(data.get("watch_next_en"), max_items=3)
+    watch_next_vi = _as_str_list(data.get("watch_next_vi"), max_items=3)
+
+    # Strict v2 Purpose rule: foreign news enters Daily Feed only with a direct VN channel.
+    if (
+        bucket == "daily_feed"
+        and primary.region == "global"
+        and evidence_level != "title_only"
+        and not so_what_vi
+        and vn_relevance_norm < 55
+    ):
+        bucket = "timeline_only" if storyline_key else "filtered_out"
+
+    sc = ScoredCluster(
         cluster=cluster,
         trust_passed=trust_passed,
         trust_reason=trust_reason,
@@ -387,12 +505,29 @@ def _build_scored_from_dict(
         reason_vi=str(data.get("reason_vi", trust_reason)),
         title_en=str(data.get("title_en") or primary.title),
         title_vi=str(data.get("title_vi") or primary.title),
-        bullets_en=[str(x) for x in data.get("bullets_en", [])[:3]],
-        bullets_vi=[str(x) for x in data.get("bullets_vi", [])[:3]],
-        vn_implication_en=str(data.get("vn_implication_en", "")),
-        vn_implication_vi=str(data.get("vn_implication_vi", "")),
+        bullets_en=facts_en[:3],
+        bullets_vi=facts_vi[:3],
+        vn_implication_en=so_what_en,
+        vn_implication_vi=so_what_vi,
         is_inflection_point=is_inflection,
+        evidence_level=evidence_level,
+        confidence=confidence,
+        facts_en=facts_en,
+        facts_vi=facts_vi,
+        so_what_en=so_what_en,
+        so_what_vi=so_what_vi,
+        transmission_en=transmission_en,
+        transmission_vi=transmission_vi,
+        winners_en=winners_en,
+        winners_vi=winners_vi,
+        losers_en=losers_en,
+        losers_vi=losers_vi,
+        watch_next_en=watch_next_en,
+        watch_next_vi=watch_next_vi,
     )
+    if evidence_level == "title_only":
+        return _enforce_title_only(sc)
+    return sc
 
 
 def _score_batch_with_gemini(
@@ -401,10 +536,18 @@ def _score_batch_with_gemini(
     gemini_client: object,
     chat_model: str,
     active_storylines: list[dict[str, Any]] | None = None,
+    curated_storylines: list[StorylineConfig] | None = None,
 ) -> dict[str, ScoredCluster]:
     items_text: list[str] = []
     for cluster in batch:
         primary = cluster.primary_article
+        evidence_level = detect_evidence_level(cluster)
+        # Prefer the richest non-redundant summary in the cluster.
+        best_summary = ""
+        for a in cluster.articles:
+            s = (a.summary or "").strip()
+            if s and not _is_redundant_summary(a.title, s) and len(s) > len(best_summary):
+                best_summary = s
         sources_brief = ", ".join(
             f"{a.source_name} (T{a.tier}{', paywall' if a.paywall else ''})"
             for a in cluster.articles[:6]
@@ -412,42 +555,59 @@ def _score_batch_with_gemini(
         items_text.append(
             f"---\n"
             f"cluster_id: {cluster.cluster_id}\n"
+            f"evidence_level: {evidence_level}\n"
+            f"region: {primary.region}\n"
             f"best_tier: T{cluster.best_tier}\n"
             f"independent_sources ({cluster.independent_source_count}): {', '.join(cluster.independent_source_names)}\n"
-            f"rehash_collapsed: {cluster.rehash_count}\n"
             f"all_sources: {sources_brief}\n"
             f"headline ({primary.lang}): {primary.title}\n"
-            f"summary: {primary.summary[:500]}\n"
+            f"evidence_text: {best_summary[:700] if evidence_level != 'title_only' else '(NONE - headline only)'}\n"
         )
 
     storyline_block = ""
-    if active_storylines:
+    if curated_storylines:
+        lines = [f"- {s.slug}: {s.title_vi} / {s.title_en}" for s in curated_storylines]
+        storyline_block = (
+            "Choose storyline_key ONLY from this fixed list (or empty string if none fit):\n"
+            + "\n".join(lines)
+            + "\n\n"
+        )
+    elif active_storylines:
         lines = [f"- {s['slug']}: {s.get('title_en', s['slug'])}" for s in active_storylines[:20]]
         storyline_block = (
             "Active storylines already tracked in DB (REUSE an existing slug if this cluster belongs to it, "
-            "and set is_inflection_point=false if it is only a routine follow-up/reiteration rather than a new milestone/decision/number):\n"
+            "and set is_inflection_point=false if it is only a routine follow-up):\n"
             + "\n".join(lines)
             + "\n\n"
         )
 
     prompt = (
-        "You are a senior financial news editor curating a bilingual (EN-first, VI second) "
-        "macro & markets digest for Vietnamese investors.\n"
+        "You are a senior Vietnamese macroeconomic analyst writing FinBrief.\n"
+        "Purpose: Help readers understand WHAT Vietnam macro news MEANS — not merely what happened.\n"
+        "Filter question: Does this change the view on Vietnam's GDP growth, inflation, interest rates, FX, or major capital flows? "
+        "If NO (single-company news, bank account/operational rules, daily gold/deposit rates, unscheduled 2030/2045 targets, shareholder trades), mark event_type='noise'.\n"
+        "Foreign news: only score high vn_relevance if there is a direct transmission channel to Vietnam.\n\n"
         + storyline_block
         + "For EACH cluster below, return ONE object in a JSON array with these exact keys:\n"
         '{"cluster_id": "...", "event_type": "hard_event|perspective|noise", '
-        '"storyline_key": "short-kebab-case-or-empty", "is_inflection_point": true, '
+        '"storyline_key": "slug-from-list-or-empty", "is_inflection_point": true, '
         '"impact": 0-100, "consensus": 0-100, "vn_relevance": 0-100, "novelty": 0-100, '
+        '"confidence": "low|medium|high", '
         '"title_en": "...", "title_vi": "...", '
-        '"bullets_en": ["...", "..."], "bullets_vi": ["...", "..."], '
-        '"vn_implication_en": "...", "vn_implication_vi": "...", '
+        '"facts_en": ["..."], "facts_vi": ["..."], '
+        '"so_what_en": "1 crisp sentence on why it matters for VN macro", '
+        '"so_what_vi": "1 câu gọn giải thích vì sao quan trọng với vĩ mô VN", '
+        '"transmission_en": ["Cause -> Channel -> VN Effect"], '
+        '"transmission_vi": ["Nguyên nhân -> Kênh truyền dẫn -> Tác động VN"], '
+        '"winners_en": ["..."], "winners_vi": ["..."], '
+        '"losers_en": ["..."], "losers_vi": ["..."], '
+        '"watch_next_en": ["..."], "watch_next_vi": ["..."], '
         '"reason_en": "...", "reason_vi": "..."}\n'
-        "Rules: Preserve exact numbers and standard financial terms (hawkish, bps, yield, NIM, QE, CPI, GDP). "
-        "Do NOT invent facts absent from the headline/summary. "
-        "Classify routine daily gold/deposit-rate tables, PR, and clickbait as noise; "
-        "classify analyst forecasts/opinions as perspective; "
-        "classify concrete policy decisions, data releases, earnings, M&A, or major market moves as hard_event. "
-        "If the summary only repeats the headline, leave bullets short or omit repetition.\n\n"
+        "STRICT TRUTH RULES:\n"
+        "- NEVER invent numbers, dates, or opinions absent from evidence_text.\n"
+        "- If evidence_level is 'title_only', leave facts/so_what/transmission/winners/losers/watch_next EMPTY and set confidence='low'.\n"
+        "- If there is no clear impact on Vietnam, leave so_what/transmission empty.\n"
+        "- Preserve exact numbers and financial terms (bps, CPI, GDP, PMI, USD/VND, Fed).\n\n"
         + "\n".join(items_text)
     )
     models_api = getattr(gemini_client, "models")
@@ -470,7 +630,9 @@ def _score_batch_with_gemini(
             continue
         cid = str(entry.get("cluster_id", "")).strip()
         if cid in by_cluster:
-            scored_map[cid] = _build_scored_from_dict(by_cluster[cid], entry, weights)
+            scored_map[cid] = _build_scored_from_dict(
+                by_cluster[cid], entry, weights, curated_storylines=curated_storylines
+            )
     return scored_map
 
 
@@ -480,12 +642,13 @@ def score_clusters(
     gemini_client: object | None = None,
     chat_model: str = "gemini-3.5-flash-lite",
     sleep_sec: float = 4.5,
-    batch_size: int = 8,
+    batch_size: int = 5,
     max_gemini_clusters: int = 60,
     active_storylines: list[dict[str, Any]] | None = None,
+    curated_storylines: list[StorylineConfig] | None = None,
 ) -> list[ScoredCluster]:
     # Compute heuristic baselines keyed by position so duplicate IDs can never drop clusters.
-    heuristics = [_heuristic_score(c, weights) for c in clusters]
+    heuristics = [_heuristic_score(c, weights, curated_storylines=curated_storylines) for c in clusters]
     results_list: list[ScoredCluster] = list(heuristics)
 
     if gemini_client is not None:
@@ -513,6 +676,7 @@ def score_clusters(
                         gemini_client,
                         chat_model,
                         active_storylines=active_storylines,
+                        curated_storylines=curated_storylines,
                     )
                     break
                 except Exception as exc:

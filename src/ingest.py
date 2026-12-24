@@ -13,7 +13,7 @@ from src.cluster import cluster_articles
 from src.db import NewsDB
 from src.fetch import fetch_all_sources
 from src.main import _init_gemini_client
-from src.models import Article, EventCluster, FeedHealth, ScoredCluster, load_sources, load_weights
+from src.models import Article, EventCluster, FeedHealth, ScoredCluster, load_sources, load_storylines, load_weights
 from src.score import score_clusters
 
 ICT = timezone(timedelta(hours=7))
@@ -165,13 +165,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--health-json", type=Path, default=Path("output/feed_health.json"))
     parser.add_argument("--sources", type=Path, default=Path("config/sources.yaml"))
     parser.add_argument("--weights", type=Path, default=Path("config/weights.yaml"))
-    parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--storylines", type=Path, default=Path("config/storylines.yaml"))
+    parser.add_argument("--batch-size", type=int, default=5)
     parser.add_argument("--max-gemini", type=int, default=60)
+    parser.add_argument("--reset-db", action="store_true", help="Drop and recreate local SQLite DB before ingest")
     args = parser.parse_args(argv)
+
+    if args.reset_db and Path("data/finnews.db").exists():
+        Path("data/finnews.db").unlink()
 
     db = NewsDB()
     try:
         db.init_schema()
+        curated_storylines = load_storylines(args.storylines) if args.storylines.exists() else []
+        if curated_storylines:
+            db.seed_curated_storylines(curated_storylines)
         if args.from_spike is not None:
             ed_id = seed_from_spike_json(
                 db,
@@ -208,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
             batch_size=args.batch_size,
             max_gemini_clusters=args.max_gemini,
             active_storylines=active_storylines,
+            curated_storylines=curated_storylines,
         )
 
         edition_date = datetime.now(ICT).strftime("%Y-%m-%d")

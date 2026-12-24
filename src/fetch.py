@@ -97,12 +97,26 @@ def _try_fetch_url(
     cutoff_utc: datetime,
     is_gnews: bool,
     max_items: int,
+    max_429_retries: int = 2,
 ) -> tuple[list[Article], int | None, int, str]:
-    try:
-        resp = client.get(url, headers=DEFAULT_HEADERS, follow_redirects=True)
-    except httpx.HTTPError as exc:
-        return [], None, 0, str(exc)
+    resp: httpx.Response | None = None
+    for attempt in range(max_429_retries + 1):
+        try:
+            resp = client.get(url, headers=DEFAULT_HEADERS, follow_redirects=True)
+        except httpx.HTTPError as exc:
+            return [], None, 0, str(exc)
 
+        if resp.status_code == 429 and attempt < max_429_retries:
+            retry_after = resp.headers.get("Retry-After", "")
+            try:
+                delay = min(10.0, max(2.0, float(retry_after)))
+            except ValueError:
+                delay = 2.5 * (attempt + 1)
+            time.sleep(delay)
+            continue
+        break
+
+    assert resp is not None
     status_code = resp.status_code
     if status_code >= 400:
         return [], status_code, 0, f"HTTP {status_code}"
@@ -136,7 +150,7 @@ def fetch_all_sources(
     timeout_sec: float = 15.0,
     max_items_per_source: int = 25,
     client: httpx.Client | None = None,
-    gnews_delay_sec: float = 0.7,
+    gnews_delay_sec: float = 1.2,
 ) -> tuple[list[Article], list[FeedHealth]]:
     cutoff_utc = datetime.now(timezone.utc) - timedelta(hours=hours)
     all_articles: list[Article] = []

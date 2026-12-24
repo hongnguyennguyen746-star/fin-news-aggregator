@@ -67,6 +67,23 @@ class NewsDB:
             self._conn.executescript(sql_text)
         self._conn.commit()
 
+    def seed_curated_storylines(self, storylines: list[Any]) -> None:
+        now = _now_iso()
+        for s in storylines:
+            existing = self._fetchone("SELECT slug FROM storylines WHERE slug = ?", (s.slug,))
+            if existing:
+                self._exec(
+                    "UPDATE storylines SET title_en = ?, title_vi = ? WHERE slug = ?",
+                    (s.title_en, s.title_vi, s.slug),
+                )
+            else:
+                self._exec(
+                    "INSERT INTO storylines (slug, title_en, title_vi, summary_en, summary_vi, status, last_event_at, created_at) "
+                    "VALUES (?, ?, ?, '', '', 'active', ?, ?)",
+                    (s.slug, s.title_en, s.title_vi, now, now),
+                )
+        self._conn.commit()
+
     def get_seen_urls(self) -> set[str]:
         rows = self._fetchall("SELECT canonical_url FROM articles")
         return {str(r["canonical_url"]) for r in rows}
@@ -167,9 +184,12 @@ class NewsDB:
                 "independent_source_names_json, rehash_count, impact_norm, consensus_norm, "
                 "vn_relevance_norm, novelty_norm, total_score, scoring_mode, clustering_mode, "
                 "title_en, title_vi, bullets_en_json, bullets_vi_json, vn_implication_en, "
-                "vn_implication_vi, reason_en, reason_vi, primary_source_name, primary_tier, "
+                "vn_implication_vi, evidence_level, confidence, facts_en_json, facts_vi_json, "
+                "so_what_en, so_what_vi, transmission_en_json, transmission_vi_json, "
+                "winners_en_json, winners_vi_json, losers_en_json, losers_vi_json, "
+                "watch_next_en_json, watch_next_vi_json, reason_en, reason_vi, primary_source_name, primary_tier, "
                 "primary_paywall, primary_via_gnews, primary_url, published_at, created_at"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     db_cluster_id,
                     edition_id,
@@ -197,6 +217,20 @@ class NewsDB:
                     json.dumps(sc.bullets_vi, ensure_ascii=False),
                     sc.vn_implication_en,
                     sc.vn_implication_vi,
+                    sc.evidence_level,
+                    sc.confidence,
+                    json.dumps(sc.facts_en, ensure_ascii=False),
+                    json.dumps(sc.facts_vi, ensure_ascii=False),
+                    sc.so_what_en,
+                    sc.so_what_vi,
+                    json.dumps(sc.transmission_en, ensure_ascii=False),
+                    json.dumps(sc.transmission_vi, ensure_ascii=False),
+                    json.dumps(sc.winners_en, ensure_ascii=False),
+                    json.dumps(sc.winners_vi, ensure_ascii=False),
+                    json.dumps(sc.losers_en, ensure_ascii=False),
+                    json.dumps(sc.losers_vi, ensure_ascii=False),
+                    json.dumps(sc.watch_next_en, ensure_ascii=False),
+                    json.dumps(sc.watch_next_vi, ensure_ascii=False),
                     sc.reason_en,
                     sc.reason_vi,
                     primary.source_name,

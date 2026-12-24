@@ -42,6 +42,20 @@ export interface ClusterRecord {
   bullets_vi: string[];
   vn_implication_en: string;
   vn_implication_vi: string;
+  evidence_level: "full_text" | "snippet" | "title_only";
+  confidence: "low" | "medium" | "high";
+  facts_en: string[];
+  facts_vi: string[];
+  so_what_en: string;
+  so_what_vi: string;
+  transmission_en: string[];
+  transmission_vi: string[];
+  winners_en: string[];
+  winners_vi: string[];
+  losers_en: string[];
+  losers_vi: string[];
+  watch_next_en: string[];
+  watch_next_vi: string[];
   reason_en: string;
   reason_vi: string;
   primary_source_name: string;
@@ -203,6 +217,20 @@ function mapClusterRow(row: Record<string, unknown>, refs: ArticleRef[]): Cluste
     bullets_vi: parseJsonArray(row.bullets_vi_json),
     vn_implication_en: String(row.vn_implication_en || ""),
     vn_implication_vi: String(row.vn_implication_vi || ""),
+    evidence_level: (String(row.evidence_level || "snippet") as ClusterRecord["evidence_level"]),
+    confidence: (String(row.confidence || "low") as ClusterRecord["confidence"]),
+    facts_en: parseJsonArray(row.facts_en_json),
+    facts_vi: parseJsonArray(row.facts_vi_json),
+    so_what_en: String(row.so_what_en || ""),
+    so_what_vi: String(row.so_what_vi || ""),
+    transmission_en: parseJsonArray(row.transmission_en_json),
+    transmission_vi: parseJsonArray(row.transmission_vi_json),
+    winners_en: parseJsonArray(row.winners_en_json),
+    winners_vi: parseJsonArray(row.winners_vi_json),
+    losers_en: parseJsonArray(row.losers_en_json),
+    losers_vi: parseJsonArray(row.losers_vi_json),
+    watch_next_en: parseJsonArray(row.watch_next_en_json),
+    watch_next_vi: parseJsonArray(row.watch_next_vi_json),
     reason_en: String(row.reason_en || ""),
     reason_vi: String(row.reason_vi || ""),
     primary_source_name: String(row.primary_source_name),
@@ -283,6 +311,19 @@ export async function getPublicClusters(): Promise<ClusterRecord[]> {
   return attachArticles(rows);
 }
 
+export async function getClusterDetail(id: string): Promise<ClusterRecord | null> {
+  const rows = await queryAll<Record<string, unknown>>(
+    `SELECT c.*, e.edition_date, e.slot AS edition_slot
+     FROM clusters c
+     JOIN editions e ON e.id = c.edition_id
+     WHERE c.id = ? AND e.status = 'published' AND c.review_status = 'approved'`,
+    [id]
+  );
+  if (rows.length === 0) return null;
+  const enriched = await attachArticles(rows);
+  return enriched[0] || null;
+}
+
 export async function getStorylines(): Promise<StorylineSummary[]> {
   const rows = await queryAll<Record<string, unknown>>(
     `SELECT s.slug, s.title_en, s.title_vi, s.summary_en, s.summary_vi, s.status, s.last_event_at,
@@ -291,6 +332,7 @@ export async function getStorylines(): Promise<StorylineSummary[]> {
      FROM storylines s
      JOIN clusters c ON c.storyline_slug = s.slug AND c.review_status = 'approved'
      GROUP BY s.slug, s.title_en, s.title_vi, s.summary_en, s.summary_vi, s.status, s.last_event_at
+     HAVING COUNT(c.id) >= 2
      ORDER BY major_count DESC, s.last_event_at DESC`
   );
   return rows.map((r) => ({

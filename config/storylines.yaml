@@ -1,0 +1,65 @@
+storylines:
+  - slug: vn-monetary-policy
+    title_vi: Chính sách tiền tệ & Lãi suất NHNN
+    title_en: SBV Monetary Policy & Rates
+    aliases: [nhnn, sbv, state bank of vietnam, lãi suất điều hành, tín phiếu, bơm ròng, hút ròng, vietnam-bank-lending-sbv, vn-policy-rate, tái cấp vốn, chiết khấu]
+
+  - slug: vn-credit-liquidity
+    title_vi: Tín dụng & Thanh khoản ngân hàng
+    title_en: Credit Growth & Bank Liquidity
+    aliases: [tín dụng, tăng trưởng tín dụng, cung tiền, m2, thanh khoản, tín dụng/gdp, credit-to-gdp, bank lending, huy động vốn, room tín dụng, nợ xấu, vn-banking-capital]
+
+  - slug: vn-fx-reserves
+    title_vi: Tỷ giá USD/VND & Dự trữ ngoại hối
+    title_en: USD/VND Exchange Rate & FX Reserves
+    aliases: [tỷ giá, usd/vnd, dự trữ ngoại hối, fx reserve, vietnam dong, stable dong, đồng vnd, tỷ giá trung tâm, gold-fx]
+
+  - slug: vn-gdp-growth
+    title_vi: Tăng trưởng GDP & PMI Việt Nam
+    title_en: Vietnam GDP & PMI Growth
+    aliases: [gdp việt nam, tăng trưởng gdp, pmi, chỉ số sản xuất, công nghiệp iip, tăng trưởng kinh tế việt nam, vn-macro-growth]
+
+  - slug: vn-inflation-cpi
+    title_vi: Lạm phát & CPI Việt Nam
+    title_en: Vietnam Inflation & CPI
+    aliases: [cpi việt nam, lạm phát việt nam, chỉ số giá tiêu dùng, ppi việt nam, lạm phát cơ bản]
+
+  - slug: vn-trade-exports
+    title_vi: Xuất nhập khẩu & Cán cân thương mại
+    title_en: Vietnam Trade & Export-Import
+    aliases: [xuất nhập khẩu, xuất khẩu, nhập khẩu, cán cân thương mại, xuất siêu, nhập siêu, xnk, trade surplus, vietnam export]
+
+  - slug: vn-fdi-supply-chain
+    title_vi: FDI & Chuỗi cung ứng
+    title_en: FDI & Supply Chain Shifts
+    aliases: [fdi, vốn ngoại, chuỗi cung ứng, supply chain, bán dẫn, semiconductor, vietnam-kim-long-byd-battery, nhà máy mới]
+
+  - slug: vn-fiscal-public-inv
+    title_vi: Ngân sách, Thuế & Đầu tư công
+    title_en: Fiscal Policy, Tax & Public Investment
+    aliases: [đầu tư công, ngân sách, thuế, nợ công, giải ngân, bội chi, bộ tài chính, vn-macro-fiscal, public investment, fiscal, vat, thuế gtgt]
+
+  - slug: vn-capital-markets
+    title_vi: Nâng hạng & Dòng vốn thị trường
+    title_en: Market Upgrade & Capital Flows
+    aliases: [nâng hạng, ftse, msci, khối ngoại, dòng vốn, trái phiếu chính phủ, vn-market-upgrade, capital inflow, foreign outflow, thanh khoản thị trường]
+
+  - slug: fed-rates-inflation
+    title_vi: Lãi suất Fed & Lạm phát Mỹ
+    title_en: Fed Rates & US Inflation
+    aliases: [fed, federal reserve, fomc, powell, pce, us inflation, sticky us inflation, rate cut, rate hike, treasury yield, fed-rate-cycle, us-pce-inflation, us-pce-inflation-fed, us-inflation-fed-rates, treasury-bund-yields-pce]
+
+  - slug: us-china-tariffs
+    title_vi: Thuế quan Mỹ – Trung & Thương mại toàn cầu
+    title_en: US-China Tariffs & Global Trade
+    aliases: [tariff, thuế quan, trade truce, trade war, đình chiến thương mại, us-china-trade-truce, us-tariffs-trade, trump tariff, ai chip curbs]
+
+  - slug: global-oil-commodities
+    title_vi: Giá dầu & Chi phí năng lượng
+    title_en: Oil Prices & Energy Costs
+    aliases: [oil, brent, crude, opec, giá dầu, xăng dầu, năng lượng, energy-oil, oil-reserves]
+
+  - slug: china-macro
+    title_vi: Kinh tế Trung Quốc & Tác động ASEAN
+    title_en: China Macro & ASEAN Spillover
+    aliases: [china, pboc, yuan, trung quốc, china economic update, world-bank-china-update, nhân dân tệ]

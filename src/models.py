@@ -22,6 +22,14 @@ class SourceConfig:
 
 
 @dataclass(slots=True)
+class StorylineConfig:
+    slug: str
+    title_vi: str
+    title_en: str
+    aliases: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
 class WeightsConfig:
     impact: int
     consensus: int
@@ -113,6 +121,20 @@ class ScoredCluster:
     vn_implication_en: str = ""
     vn_implication_vi: str = ""
     is_inflection_point: bool = True
+    evidence_level: str = "snippet"  # "full_text" | "snippet" | "title_only"
+    confidence: str = "low"  # "low" | "medium" | "high"
+    facts_en: list[str] = field(default_factory=list)
+    facts_vi: list[str] = field(default_factory=list)
+    so_what_en: str = ""
+    so_what_vi: str = ""
+    transmission_en: list[str] = field(default_factory=list)
+    transmission_vi: list[str] = field(default_factory=list)
+    winners_en: list[str] = field(default_factory=list)
+    winners_vi: list[str] = field(default_factory=list)
+    losers_en: list[str] = field(default_factory=list)
+    losers_vi: list[str] = field(default_factory=list)
+    watch_next_en: list[str] = field(default_factory=list)
+    watch_next_vi: list[str] = field(default_factory=list)
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:
@@ -163,3 +185,17 @@ def load_weights(path: Path) -> WeightsConfig:
         scope_exclude_keywords=[str(x).lower() for x in data.get("scope_exclude_keywords", [])],
         vn_relevance_keywords=[str(x).lower() for x in data.get("vn_relevance_keywords", [])],
     )
+
+
+def load_storylines(path: Path) -> list[StorylineConfig]:
+    data = _read_yaml(path)
+    raw = data.get("storylines", [])
+    return [
+        StorylineConfig(
+            slug=str(item["slug"]).strip().lower(),
+            title_vi=str(item["title_vi"]).strip(),
+            title_en=str(item["title_en"]).strip(),
+            aliases=[str(a).strip().lower() for a in item.get("aliases", []) if str(a).strip()],
+        )
+        for item in raw
+    ]
