@@ -115,10 +115,12 @@ def count_numeric_tokens(text: str) -> int:
 
 def is_in_scope(article: Article, weights: WeightsConfig) -> tuple[bool, str]:
     blob = f"{article.title} {article.summary}".lower()
+    if len(_tokenize(article.title)) < 4:
+        return False, "headline too short (likely navigation/index page)"
     for kw in weights.scope_exclude_keywords:
         if kw and kw in blob:
             return False, f"excluded keyword: {kw}"
-    # Official Tier-0 announcements are always in scope unless explicitly excluded above.
+    # Official Tier-0 announcements pass after exclude + min-length checks above.
     if article.tier == 0:
         return True, "tier 0 official source"
     for kw in weights.scope_include_keywords:

@@ -29,6 +29,7 @@ class WeightsConfig:
     novelty: int
     daily_threshold: int
     timeline_threshold: int
+    watchlist_threshold: int
     soft_daily_cap: int
     default_lang: str
     rehash_similarity_threshold: float
@@ -150,6 +151,7 @@ def load_weights(path: Path) -> WeightsConfig:
         novelty=int(w.get("novelty", 20)),
         daily_threshold=int(t.get("daily", 70)),
         timeline_threshold=int(t.get("timeline", 45)),
+        watchlist_threshold=int(t.get("watchlist", 65)),
         soft_daily_cap=int(t.get("soft_daily_cap", 25)),
         default_lang=str(d.get("default_lang", "en")),
         rehash_similarity_threshold=float(d.get("rehash_similarity_threshold", 0.85)),

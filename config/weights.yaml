@@ -7,6 +7,7 @@ weights:
 thresholds:
   daily: 70
   timeline: 45
+  watchlist: 65
   soft_daily_cap: 25
 
 defaults:
@@ -143,6 +144,24 @@ scope_exclude_keywords:
   - bóng đá
   - bí quyết tiết kiệm
   - cách quản lý chi tiêu
+  # Round 2: VN daily rate/price boilerplate & routine market lists
+  - gửi tiền kỳ hạn nào
+  - lãi suất cao nhất
+  - lãi suất tiết kiệm tháng
+  - giá vàng miếng, vàng nhẫn
+  - đọc gì trước giờ giao dịch
+  - top cổ phiếu đáng chú ý
+  - phát huy sức mạnh của ngân hàng
+  # Round 2: Tier 0 bureaucratic notices, pagination & data-indicator index pages
+  - danh sách thẩm định viên
+  - data and statistics – page
+  - gdp per capita (current us$)
+  - gdp growth (annual %)
+  - urban population growth (annual %)
+  - exports by country
+  - ai preparedness index
+  - imf blogs
+  - imf tax policy
 
 vn_relevance_keywords:
   - vietnam

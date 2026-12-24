@@ -26,7 +26,7 @@ sources:
     tier: 0
     paywall: false
     lang: en
-    url: "https://news.google.com/rss/search?q=site:worldbank.org+(economy+OR+inflation+OR+Vietnam+OR+growth)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    url: "https://news.google.com/rss/search?q=site:worldbank.org/en/news+(economy+OR+inflation+OR+Vietnam+OR+growth)+when:3d&hl=en-US&gl=US&ceid=US:en"
     via_google_news_rss: true
 
   - id: imf
@@ -35,7 +35,7 @@ sources:
     tier: 0
     paywall: false
     lang: en
-    url: "https://news.google.com/rss/search?q=site:imf.org+(economy+OR+rates+OR+Vietnam+OR+inflation)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    url: "https://news.google.com/rss/search?q=site:imf.org/en/news+(economy+OR+rates+OR+Vietnam+OR+inflation)+when:3d&hl=en-US&gl=US&ceid=US:en"
     via_google_news_rss: true
 
   # --- GLOBAL TIER 1 (Major wires & flagship financial press) ---
@@ -143,7 +143,7 @@ sources:
     tier: 0
     paywall: false
     lang: vi
-    url: "https://news.google.com/rss/search?q=site:sbv.gov.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    url: "https://news.google.com/rss/search?q=site:sbv.gov.vn+when:7d&hl=vi&gl=VN&ceid=VN:vi"
     via_google_news_rss: true
 
   - id: gso
@@ -152,7 +152,7 @@ sources:
     tier: 0
     paywall: false
     lang: vi
-    url: "https://news.google.com/rss/search?q=(site:gso.gov.vn+OR+site:nso.gov.vn)+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    url: "https://news.google.com/rss/search?q=(site:gso.gov.vn+OR+site:nso.gov.vn)+(GDP+OR+CPI+OR+l%E1%BA%A1m+ph%C3%A1t+OR+kinh+t%E1%BA%BF)+when:3d&hl=vi&gl=VN&ceid=VN:vi"
     via_google_news_rss: true
 
   - id: mof_vn
@@ -161,7 +161,7 @@ sources:
     tier: 0
     paywall: false
     lang: vi
-    url: "https://news.google.com/rss/search?q=site:mof.gov.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    url: "https://news.google.com/rss/search?q=site:mof.gov.vn+-%22th%E1%BA%A9m+%C4%91%E1%BB%8Bnh+vi%C3%AAn%22+when:3d&hl=vi&gl=VN&ceid=VN:vi"
     via_google_news_rss: true
 
   # --- VIETNAM TIER 2 (Established Vietnamese business & finance press) ---
@@ -222,5 +222,5 @@ sources:
     paywall: false
     lang: vi
     url: https://thesaigontimes.vn/feed/
-    fallback_url: "https://news.google.com/rss/search?q=site:thesaigontimes.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    fallback_url: "https://news.google.com/rss/search?q=site:thesaigontimes.vn+when:7d&hl=vi&gl=VN&ceid=VN:vi"
     via_google_news_rss: false

@@ -78,10 +78,13 @@ _PERSPECTIVE_KEYWORDS = (
     "strategist",
     "nhận định",
     "dự báo",
+    "dự báo lãi suất",
     "góc nhìn",
     "bình luận",
     "triển vọng",
     "chuyên gia dự báo",
+    "theo các chuyên gia",
+    "vì sao ",
     "kịch bản",
 )
 
@@ -176,7 +179,15 @@ def classify_bucket(
     best_tier: int,
     weights: WeightsConfig,
 ) -> str:
-    if not trust_passed or event_type == "noise":
+    if event_type == "noise":
+        return "filtered_out"
+    if not trust_passed:
+        if (
+            event_type == "hard_event"
+            and best_tier >= 2
+            and total_score >= weights.watchlist_threshold
+        ):
+            return "watchlist"
         return "filtered_out"
     if event_type == "perspective":
         if best_tier <= 1 and total_score >= weights.timeline_threshold:
@@ -199,9 +210,25 @@ def _detect_storyline(blob: str) -> str:
 def _detect_event_type(blob: str, title_lower: str) -> str:
     if any(kw in title_lower for kw in _PERSPECTIVE_KEYWORDS):
         return "perspective"
+    if "theo các chuyên gia" in blob or "chuyên gia dự báo" in blob:
+        return "perspective"
     if sum(1 for kw in _PERSPECTIVE_KEYWORDS if kw in blob) >= 2:
         return "perspective"
     return "hard_event"
+
+
+def _is_redundant_summary(title: str, summary: str) -> bool:
+    s = (summary or "").strip().lower()
+    t = (title or "").strip().lower()
+    if not s:
+        return True
+    norm_s = re.sub(r"\W+", " ", s).strip()
+    norm_t = re.sub(r"\W+", " ", t).strip()
+    if not norm_s:
+        return True
+    if norm_s.startswith(norm_t) and len(norm_s) - len(norm_t) <= 30:
+        return True
+    return norm_s == norm_t
 
 
 def _clamp(val: float) -> float:
@@ -282,6 +309,8 @@ def _heuristic_score(cluster: EventCluster, weights: WeightsConfig) -> ScoredClu
     reason_vi = " | ".join(reason_parts_vi) + " [heuristic]"
 
     short_summary = primary.summary[:240].strip()
+    if _is_redundant_summary(primary.title, short_summary):
+        short_summary = ""
     bullets_en = [short_summary] if short_summary else []
     bullets_vi = [short_summary] if (short_summary and primary.lang == "vi") else []
 

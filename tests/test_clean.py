@@ -76,6 +76,54 @@ def test_is_in_scope_rejects_noise_and_keeps_macro():
     assert ok4 is True
 
 
+def test_is_in_scope_filters_tier0_nav_and_bureaucratic_noise():
+    weights = load_weights(ROOT / "config" / "weights.yaml")
+    nav = _article("Economy", source_id="worldbank", tier=0, lang="en", region="global")
+    topics = _article("All Topics", source_id="imf", tier=0, lang="en", region="global")
+    appraiser = _article(
+        "Thông báo số 3393/TB-QLG: Về danh sách thẩm định viên về giá năm 2026",
+        source_id="mof_vn",
+        tier=0,
+    )
+    gso_page = _article(
+        "Data and statistics – Page 241 – National Statistics Office of Vietnam",
+        source_id="gso",
+        tier=0,
+    )
+    wb_indicator = _article(
+        "GDP per capita (current US$) - Venezuela, RB, Pacific island small states",
+        source_id="worldbank",
+        tier=0,
+        lang="en",
+        region="global",
+    )
+    real_fed = _article(
+        "Federal Reserve Board announces additional capital requirement for large banks",
+        source_id="fed",
+        tier=0,
+        lang="en",
+        region="global",
+    )
+    assert is_in_scope(nav, weights)[0] is False
+    assert is_in_scope(topics, weights)[0] is False
+    assert is_in_scope(appraiser, weights)[0] is False
+    assert is_in_scope(gso_page, weights)[0] is False
+    assert is_in_scope(wb_indicator, weights)[0] is False
+    assert is_in_scope(real_fed, weights)[0] is True
+
+
+def test_is_in_scope_filters_vn_daily_boilerplate():
+    weights = load_weights(ROOT / "config" / "weights.yaml")
+    bidv_rate = _article("Lãi suất ngân hàng BIDV ngày 24/12: Gửi tiền kỳ hạn nào có lãi suất cao nhất?")
+    gold_daily = _article("Giá vàng miếng, vàng nhẫn trơn sáng ngày 24/12")
+    morning_list = _article("24/12: Đọc gì trước giờ giao dịch chứng khoán?")
+    top_picks = _article("Top cổ phiếu đáng chú ý đầu phiên 24/12")
+    assert is_in_scope(bidv_rate, weights)[0] is False
+    assert is_in_scope(gold_daily, weights)[0] is False
+    assert is_in_scope(morning_list, weights)[0] is False
+    assert is_in_scope(top_picks, weights)[0] is False
+
+
 def test_dedupe_urls_prefers_direct_over_google_news():
     weights = load_weights(ROOT / "config" / "weights.yaml")
     gnews = _article(

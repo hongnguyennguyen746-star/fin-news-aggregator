@@ -281,12 +281,17 @@ _HTML_TEMPLATE = """<!doctype html>
           <label><span>Timeline Threshold</span><span id="val-t-timeline">45</span></label>
           <input type="range" id="t-timeline" min="10" max="80" value="45">
         </div>
+        <div class="slider-row">
+          <label><span>Watchlist Threshold (1-src T2)</span><span id="val-t-watchlist">65</span></label>
+          <input type="range" id="t-watchlist" min="30" max="95" value="65">
+        </div>
       </div>
     </section>
 
     <div class="controls-bar">
       <div class="tabs" id="tabs">
         <button class="tab active" data-bucket="daily_feed">Daily Feed</button>
+        <button class="tab" data-bucket="watchlist">Single-Source Watchlist</button>
         <button class="tab" data-bucket="timeline_only">Timeline Only</button>
         <button class="tab" data-bucket="perspective">Perspective</button>
         <button class="tab" data-bucket="filtered_out">Filtered Out</button>
@@ -327,6 +332,7 @@ _HTML_TEMPLATE = """<!doctype html>
         wNovelty: defaults.novelty,
         tDaily: defaults.daily_threshold,
         tTimeline: defaults.timeline_threshold,
+        tWatchlist: defaults.watchlist_threshold,
       };
 
       const el = (tag, cls, text) => {
@@ -354,8 +360,12 @@ _HTML_TEMPLATE = """<!doctype html>
         ) / sumW;
         const total = Math.round(score * 10) / 10;
         let bucket = "filtered_out";
-        if (item.trust_passed && item.event_type !== "noise") {
-          if (item.event_type === "perspective") {
+        if (item.event_type !== "noise") {
+          if (!item.trust_passed) {
+            if (item.event_type === "hard_event" && item.best_tier >= 2 && total >= state.tWatchlist) {
+              bucket = "watchlist";
+            }
+          } else if (item.event_type === "perspective") {
             if (item.best_tier <= 1 && total >= state.tTimeline) bucket = "perspective";
           } else if (total >= state.tDaily) {
             bucket = "daily_feed";
@@ -389,13 +399,14 @@ _HTML_TEMPLATE = """<!doctype html>
         const computed = payload.clusters.map((item) => ({ item, calc: recalc(item) }));
         computed.sort((a, b) => b.calc.total - a.calc.total);
 
-        const counts = { daily_feed: 0, timeline_only: 0, perspective: 0, filtered_out: 0 };
+        const counts = { daily_feed: 0, watchlist: 0, timeline_only: 0, perspective: 0, filtered_out: 0 };
         for (const row of computed) counts[row.calc.bucket] += 1;
 
         const stats = document.getElementById("stats");
         stats.replaceChildren();
         const cardsData = [
           ["Daily Feed", counts.daily_feed],
+          ["Watchlist (1-src T2)", counts.watchlist],
           ["Timeline Only", counts.timeline_only],
           ["Perspective", counts.perspective],
           ["Filtered Out", counts.filtered_out],
@@ -410,6 +421,7 @@ _HTML_TEMPLATE = """<!doctype html>
 
         const labelMap = {
           daily_feed: "Daily Feed",
+          watchlist: "Single-Source Watchlist",
           timeline_only: "Timeline Only",
           perspective: "Perspective",
           filtered_out: "Filtered Out",
@@ -469,7 +481,7 @@ _HTML_TEMPLATE = """<!doctype html>
           }
           left.appendChild(badges);
 
-          const pillCls = calc.bucket === "daily_feed" ? "daily" : (calc.bucket === "timeline_only" ? "timeline" : (calc.bucket === "filtered_out" ? "out" : ""));
+          const pillCls = calc.bucket === "daily_feed" ? "daily" : ((calc.bucket === "timeline_only" || calc.bucket === "watchlist") ? "timeline" : (calc.bucket === "filtered_out" ? "out" : ""));
           const pill = el("div", "score-pill " + pillCls, calc.total.toFixed(1));
           top.appendChild(left);
           top.appendChild(pill);
@@ -518,6 +530,7 @@ _HTML_TEMPLATE = """<!doctype html>
         ["w-novelty", "wNovelty"],
         ["t-daily", "tDaily"],
         ["t-timeline", "tTimeline"],
+        ["t-watchlist", "tWatchlist"],
       ];
       function syncSliders() {
         for (const [id, key] of bindings) {
@@ -540,6 +553,7 @@ _HTML_TEMPLATE = """<!doctype html>
         state.wNovelty = defaults.novelty;
         state.tDaily = defaults.daily_threshold;
         state.tTimeline = defaults.timeline_threshold;
+        state.tWatchlist = defaults.watchlist_threshold;
         syncSliders();
         render();
       });
@@ -600,6 +614,7 @@ def write_outputs(
             "novelty": weights.novelty,
             "daily_threshold": weights.daily_threshold,
             "timeline_threshold": weights.timeline_threshold,
+            "watchlist_threshold": weights.watchlist_threshold,
             "soft_daily_cap": weights.soft_daily_cap,
             "default_lang": weights.default_lang,
         },

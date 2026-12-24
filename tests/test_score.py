@@ -69,7 +69,34 @@ def test_bucket_boundaries_70_and_45():
     assert classify_bucket(62, "hard_event", True, True, best_tier=0, weights=weights) == "timeline_only"
     assert classify_bucket(62, "hard_event", True, False, best_tier=0, weights=weights) == "filtered_out"
     assert classify_bucket(44, "hard_event", True, True, best_tier=0, weights=weights) == "filtered_out"
-    assert classify_bucket(85, "hard_event", False, True, best_tier=2, weights=weights) == "filtered_out"
+    assert classify_bucket(85, "hard_event", False, True, best_tier=2, weights=weights) == "watchlist"
+    assert classify_bucket(65, "hard_event", False, False, best_tier=2, weights=weights) == "watchlist"
+    assert classify_bucket(64, "hard_event", False, False, best_tier=2, weights=weights) == "filtered_out"
+
+
+def test_perspective_cue_vn_and_redundant_gnews_bullet_suppressed():
+    weights = load_weights(ROOT / "config" / "weights.yaml")
+    expert = _cluster(
+        "Lãi suất tiết kiệm neo cao, cổ phiếu cần sinh lời 17-18%",
+        best_tier=2,
+        indep_count=1,
+        summary="Theo các chuyên gia, mặt bằng lãi suất cao làm thay đổi khẩu vị đầu tư.",
+        region="vn",
+        lang="vi",
+    )
+    gnews_dup = _cluster(
+        "Sticky US inflation keeps Fed on track for 2027 rate hikes",
+        best_tier=1,
+        indep_count=1,
+        summary="Sticky US inflation keeps Fed on track for 2027 rate hikes Reuters",
+        region="global",
+        lang="en",
+    )
+    scored = score_clusters([expert, gnews_dup], weights)
+    by_title = {s.title_en: s for s in scored}
+    assert by_title[expert.primary_article.title].event_type == "perspective"
+    assert by_title[expert.primary_article.title].bucket == "filtered_out"
+    assert by_title[gnews_dup.primary_article.title].bullets_en == []
 
 
 def test_heuristic_scoring_and_gemini_malformed_json_fallback():

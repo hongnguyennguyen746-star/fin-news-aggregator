@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     for status, cnt in sorted(health_counts.items()):
         print(f"  {status:12s}: {cnt}")
     print("\n--- Cluster Buckets ---")
-    for bucket in ("daily_feed", "timeline_only", "perspective", "filtered_out"):
+    for bucket in ("daily_feed", "watchlist", "timeline_only", "perspective", "filtered_out"):
         print(f"  {bucket:14s}: {bucket_counts.get(bucket, 0)}")
     print("\n--- Outputs ---")
     for key, path in paths.items():
