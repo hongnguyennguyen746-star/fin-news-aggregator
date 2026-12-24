@@ -4,37 +4,34 @@
 
 ---
 
-## 1. Mục tiêu & Định hướng (Purpose — Có thể thay đổi theo thực tế)
+## 1. Mục tiêu & Định hướng (Purpose v2 — 2026-12-24)
 
-- **Phiên bản mục tiêu hiện tại (v1 — 2026-12-24):**
-  - Xây dựng website tổng hợp tin tức tài chính từ các nguồn uy tín cả **Thế giới và Việt Nam**, ban đầu dùng cá nhân để tinh chỉnh bộ lọc, hướng tới **sản phẩm public** cho người đọc quan tâm tài chính/đầu tư tại VN.
-  - **3 giá trị cốt lõi:**
-    1. **Điểm tin nhanh, sạch nhiễu, không trùng lặp** (Vĩ mô & Thị trường; mở rộng VN gồm M&A/KQKD lớn, chính sách/dự án BĐS trọng điểm, biến động cổ đông lớn; tin Thế giới ưu tiên liên đới trực tiếp đến VN).
-    2. **Giao diện Editorial Brief dễ đọc, uy tín cao** — song ngữ **EN / VI** (mặc định **EN** để giữ chuẩn thuật ngữ tài chính), trích nguồn rõ ràng, tôn trọng paywall.
-    3. **Theo dõi xu hướng dài hạn theo dòng thời gian (`Storylines`)** — phân biệt *Bước ngoặt mới* (lên Daily Feed) vs. *Cập nhật nền* (lưu âm thầm vào Timeline).
-- **Ràng buộc cứng hiện tại:**
-  - **0đ phí API tin tức & vận hành:** RSS chính thức + `via Google News RSS` (ghi nhãn rõ) + **Gemini API free tier** (`gemini-embedding-001` & `gemini-3.5-flash-lite`) + SQLite local / Supabase free + Vercel free + GitHub Actions cron 3 đợt/ngày.
-  - **Bán tự động giai đoạn đầu:** Pipeline tự xếp hạng ra Bản nháp → duyệt nhanh **5 phút/đợt** tại `/admin` trước khi xuất bản.
+- **Purpose v2 (theo `FINBRIEF_FIX_BRIEF.md`):**
+  - FinBrief giúp người đọc hiểu **tin vĩ mô Việt Nam có nghĩa là gì**, không chỉ chuyện gì đã xảy ra. Tin nước ngoài làm sau.
+  - **Câu hỏi lọc:** *Tin này có làm thay đổi cách nhìn về tăng trưởng, lạm phát, lãi suất, tỷ giá hoặc dòng vốn lớn của VN không? Không thì không vào Daily Feed.*
+  - **Lấy:** GDP, CPI, PMI, tín dụng, cung tiền; lãi suất điều hành và NHNN; tỷ giá, dự trữ ngoại hối; XNK, FDI; đầu tư công, ngân sách, thuế; chính sách kinh tế diện rộng.
+  - **Bỏ khỏi Daily Feed:** doanh nghiệp/BĐS đơn lẻ, cổ đông lớn, quy định nghiệp vụ (ví dụ rà soát tài khoản thanh toán), giá vàng/lãi suất hằng ngày, mục tiêu dài hạn chưa có lộ trình.
+  - **Tin nước ngoài:** chỉ lấy khi nêu được kênh tác động trực tiếp đến VN.
+  - **Giữ nguyên:** 0đ, duyệt tay ở `/admin`, song ngữ `EN | VI` (mặc định **`VI`** ưu tiên đọc tiếng Việt).
 
 ---
 
-## 2. Định nghĩa "Tin tiêu biểu" hiện hành
+## 2. Định nghĩa "Tin tiêu biểu" hiện hành (v2)
 
 Đi qua **3 cổng lọc nối tiếp**:
 
 1. **Cổng 1 — Phạm vi & Độ tin cậy nguồn:**
-   - **Phạm vi:** Vĩ mô & Thị trường (lãi suất, lạm phát, tỷ giá, chứng khoán, trái phiếu, ngân hàng, hàng hóa lớn, chính sách kinh tế) + Doanh nghiệp/BĐS lớn VN. Loại thẳng: PR doanh nghiệp nhỏ, crypto lướt sóng, bảng lãi suất/giá vàng hằng ngày, tin *"cổ phiếu nên mua"*, rác hành chính Tier 0 (danh sách thẩm định viên, trang chỉ số DataBank/phân trang).
-   - **Tầng nguồn:**
-     - **Tier 0** (Fed, ECB, World Bank, IMF, NHNN, GSO, Bộ Tài chính VN) & **Tier 1** (Reuters, Bloomberg, FT, WSJ, AP, Nikkei Asia): **≥ 1 nguồn** qua cửa.
-     - **Tier 2–3** (CNBC, Yahoo Finance, MarketWatch, Investing, VnExpress KD, VnEconomy, CafeF, Vietstock, Báo Đầu Tư, TBKTSG): **≥ 2 nguồn độc lập** cùng đưa mới vào luồng chính.
-   - **Chống "xào tin":** Trích nguồn kiểu *"Theo Bloomberg / CafeF / Reuters"* hoặc trùng nội dung 5-gram Jaccard `> 0.85` → quy về **1 nguồn gốc**, không cộng điểm đồng thuận.
-   - **Tách luồng:** `Hard Event` (quyết định, số liệu, biến động thật) vào luồng chính; `Perspective` (nhận định/dự báo/góc nhìn) **chỉ giữ nếu từ Tier 0/1**, tách tab riêng.
-2. **Cổng 2 — Gom trùng & Storyline:**
-   - **Event Cluster:** Gom bài cùng sự kiện (`cluster_cosine_threshold_embed: 0.74`, TF-IDF fallback `0.32`). Chọn **1 bài đại diện** theo ưu tiên: **Không paywall → Tier thấp nhất → Giàu số liệu nhất → RSS trực tiếp**. Nguồn còn lại (kể cả paywall) đưa vào `Sources / Nguồn đối chiếu`.
-   - **Storyline:** Truyền top 20 `storylines` đang mở vào prompt Gemini để dùng chung `storyline_slug`. Nếu `is_inflection_point = false` → hạ xuống `timeline_only` thay vì làm loãng `daily_feed`.
+   - **Phạm vi:** Vĩ mô Việt Nam và kênh truyền dẫn quốc tế trực tiếp đến VN. Loại thẳng PR, crypto lướt sóng, bảng lãi suất/giá vàng hằng ngày, tin cổ phiếu/cổ đông đơn lẻ, quy định nghiệp vụ ngân hàng, mục tiêu 2030/2045 chưa lộ trình, rác hành chính Tier 0.
+   - **Tầng nguồn:** Tier 0 (Fed, ECB, World Bank, IMF, NHNN, GSO, Bộ Tài chính VN, Báo Chính phủ) & Tier 1 (Reuters, Bloomberg, FT, WSJ, AP, Nikkei Asia): **≥ 1 nguồn**. Tier 2–3: **≥ 2 nguồn độc lập**.
+   - **Chống "xào tin":** Trích nguồn kiểu *"Theo Bloomberg / CafeF / Reuters"* hoặc trùng nội dung 5-gram Jaccard `> 0.85` → quy về **1 nguồn gốc**.
+   - **Tách luồng:** `Hard Event` vào luồng chính; `Perspective` chỉ giữ nếu từ Tier 0/1.
+2. **Cổng 2 — Gom trùng, Evidence Level & Storyline:**
+   - **Event Cluster:** `cluster_cosine_threshold_embed: 0.74` (TF-IDF fallback `0.32`). Chọn 1 bài đại diện: **Không paywall → Tier thấp nhất → Giàu số liệu nhất → RSS trực tiếp**.
+   - **Bằng chứng (`evidence_level`):** `full_text` / `snippet` / `title_only`. Nếu **`title_only`**, **không sinh tóm tắt hay suy luận**, hiện **"Chưa đủ dữ kiện"**.
+   - **Storylines:** Danh sách **12–15 chủ đề cố định** kèm alias EN/VI; chỉ hiển thị công khai khi có **≥ 2 sự kiện**.
 3. **Cổng 3 — Thang 4 trục (100 điểm) & Ngưỡng phân loại:**
-   - **Trọng số mặc định (`config/weights.yaml`):** Tác động định lượng/chính sách **35** · Đồng thuận nguồn độc lập **20** · Liên đới VN/thị trường lõi **25** · Tính mới/Bước ngoặt **20**.
-   - **Ngưỡng:** `Daily Feed >= 70` (trần mềm 20–25 tin/ngày; ngày yên chỉ 5–8 tin) · `Single-Source Watchlist >= 65` (Tier 2 mới 1 nguồn, hiện riêng ở `/admin` để vớt nếu cần) · `Timeline Only 45–69` (khi gắn Storyline) · `< 45` loại.
+   - **Trọng số thử nghiệm v2 (`config/weights.yaml`):** Tác động **35** · Đồng thuận **10** · Liên đới vĩ mô VN **35** · Tính mới **20**.
+   - **Ngưỡng:** `Daily Feed >= 70` · `Single-Source Watchlist >= 65` · `Timeline Only 45–69` · `< 45` loại.
 
 ---
 

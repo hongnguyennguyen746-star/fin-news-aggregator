@@ -1,7 +1,7 @@
 weights:
   impact: 35
-  consensus: 20
-  vn_relevance: 25
+  consensus: 10
+  vn_relevance: 35
   novelty: 20
 
 thresholds:
@@ -11,14 +11,14 @@ thresholds:
   soft_daily_cap: 25
 
 defaults:
-  default_lang: en
+  default_lang: vi
   rehash_similarity_threshold: 0.85
   cluster_cosine_threshold_tfidf: 0.32
   cluster_cosine_threshold_embed: 0.74
   max_items_per_source: 25
 
 scope_include_keywords:
-  # EN macro & markets
+  # EN macro & VN transmission channels
   - fed
   - federal reserve
   - interest rate
@@ -27,37 +27,34 @@ scope_include_keywords:
   - inflation
   - cpi
   - ppi
+  - pce
+  - pmi
   - gdp
   - bond
   - yield
   - treasury
   - currency
   - forex
+  - exchange rate
   - dollar
+  - dxy
   - usd
   - ecb
   - central bank
   - tariff
   - trade war
+  - trade truce
   - fdi
   - supply chain
   - oil
   - brent
-  - gold
-  - stock
-  - equity
-  - index
-  - market
-  - bank
   - credit
-  - earnings
-  - merger
-  - acquisition
-  - m&a
-  - ipo
+  - money supply
   - fiscal
   - budget
+  - tax
   - debt
+  - public investment
   - sanction
   - economy
   - economic
@@ -68,56 +65,49 @@ scope_include_keywords:
   - vietnam
   - asean
   - china
-  - manufacturing
   - export
   - import
-  # VI macro, markets, large corporates & real estate policy
-  - lãi suất
-  - lạm phát
-  - tỷ giá
-  - chứng khoán
-  - vn-index
-  - vnindex
-  - trái phiếu
-  - tín phiếu
-  - ngân hàng
-  - nhnn
-  - tín dụng
+  # VI core macro (growth, inflation, rates, FX, capital flows, fiscal, broad policy)
   - gdp
   - cpi
-  - thuế quan
+  - pmi
+  - tín dụng
+  - cung tiền
+  - lãi suất
+  - lãi suất điều hành
+  - lạm phát
+  - tỷ giá
+  - dự trữ ngoại hối
+  - usd/vnd
+  - nhnn
+  - ngân hàng nhà nước
+  - tín phiếu
+  - trái phiếu
+  - trái phiếu chính phủ
+  - xuất nhập khẩu
   - xuất khẩu
   - nhập khẩu
+  - cán cân thương mại
   - fdi
-  - chuỗi cung ứng
-  - giá vàng
-  - giá dầu
-  - cổ phiếu
-  - cổ đông lớn
-  - phát hành
-  - tăng vốn
-  - sáp nhập
-  - mua lại
-  - m&a
-  - kết quả kinh doanh
-  - lợi nhuận
-  - doanh thu
-  - nâng hạng
-  - bất động sản
-  - nhà ở xã hội
-  - dự án trọng điểm
+  - dòng vốn
+  - khối ngoại
   - đầu tư công
   - ngân sách
+  - thuế
+  - thuế quan
+  - nợ công
+  - nâng hạng
+  - chính sách kinh tế
   - bộ tài chính
-  - chính sách
-  - thông tư
+  - tổng cục thống kê
+  - chính phủ
   - nghị định
-  - fed
-  - usd/vnd
-  - chứng chỉ tiền gửi
-  - kiểm toán
+  - thông tư
   - vĩ mô
-  - kinh tế
+  - tăng trưởng
+  - fed
+  - ftse
+  - msci
 
 scope_exclude_keywords:
   - cổ phiếu nên mua
@@ -162,6 +152,38 @@ scope_exclude_keywords:
   - ai preparedness index
   - imf blogs
   - imf tax policy
+  # v2 Purpose: operational banking rules, single-company/shareholder items, long-term unscheduled targets
+  - tài khoản thanh toán
+  - review multiple payment accounts
+  - delay suspicious transactions
+  - giao dịch đáng ngờ
+  - xác thực sinh trắc học
+  - sinh trắc học
+  - cổ đông lớn
+  - mua cổ phiếu quỹ
+  - phát hành riêng lẻ
+  - đại hội cổ đông
+  - chuyển sàn
+  - chuyển nhà sang hose
+  - cổ phiếu nóng
+  - theo dấu dòng tiền cá mập
+  - vietstock daily
+  - nhịp đập thị trường
+  - đọc gì trước giờ giao dịch
+  - giá vàng hôm nay
+  - giá vàng sáng
+  - lãi suất tiết kiệm hôm nay
+  - mục tiêu 2030
+  - tầm nhìn 2045
+  - tầm nhìn 2050
+  - targets 90 days
+  - by 2030 under new
+  - by 2045
+  - by 2050
+  - google cloud
+  - analytics workbench
+  - khởi nghiệp
+  - xuống dưới 20.000 đồng
 
 vn_relevance_keywords:
   - vietnam

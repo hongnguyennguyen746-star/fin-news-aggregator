@@ -124,6 +124,30 @@ def test_is_in_scope_filters_vn_daily_boilerplate():
     assert is_in_scope(top_picks, weights)[0] is False
 
 
+def test_is_in_scope_enforces_v2_vn_macro_purpose():
+    weights = load_weights(ROOT / "config" / "weights.yaml")
+    # Operational / single-company / unscheduled long-term target -> OUT
+    acct_review = _article("Ngân hàng rà soát tài khoản thanh toán và trì hoãn giao dịch đáng ngờ")
+    acct_review_en = _article(
+        "Vietnam banks to review multiple payment accounts and delay suspicious transactions",
+        lang="en",
+        region="global",
+    )
+    single_stock = _article("Cổ đông lớn đăng ký mua 10 triệu cổ phiếu ngân hàng tư nhân")
+    long_term_target = _article("Vietnam targets 90 days of oil reserves by 2030 under new strategy", lang="en")
+    # Core VN macro (NHNN credit, FX, GDP, CPI, FDI, public investment) -> IN
+    sbv_credit = _article("NHNN công bố tăng trưởng tín dụng toàn hệ thống đạt 15% trong năm 2026")
+    sbv_fx = _article("Tỷ giá trung tâm USD/VND tăng mạnh khi dự trữ ngoại hối chịu áp lực")
+    gdp_news = _article("GDP Việt Nam quý 4 tăng 7,2%, CPI bình quân dưới mục tiêu 4%")
+    assert is_in_scope(acct_review, weights)[0] is False
+    assert is_in_scope(acct_review_en, weights)[0] is False
+    assert is_in_scope(single_stock, weights)[0] is False
+    assert is_in_scope(long_term_target, weights)[0] is False
+    assert is_in_scope(sbv_credit, weights)[0] is True
+    assert is_in_scope(sbv_fx, weights)[0] is True
+    assert is_in_scope(gdp_news, weights)[0] is True
+
+
 def test_dedupe_urls_prefers_direct_over_google_news():
     weights = load_weights(ROOT / "config" / "weights.yaml")
     gnews = _article(

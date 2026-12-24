@@ -145,7 +145,7 @@ def test_report_html_contains_sliders_tabs_and_en_default(tmp_path: Path):
         'Timeline Only',
         'Perspective',
         'Filtered Out',
-        '"default_lang": "en"',
+        '"default_lang": "vi"',
         'via Google News RSS',
     ):
         assert token in html_text
