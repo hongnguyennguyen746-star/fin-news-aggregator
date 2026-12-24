@@ -169,6 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=5)
     parser.add_argument("--max-gemini", type=int, default=60)
     parser.add_argument("--reset-db", action="store_true", help="Drop and recreate local SQLite DB before ingest")
+    parser.add_argument("--rescore-heuristic", action="store_true", help="Retry Gemini scoring on existing heuristic snippet clusters in DB")
     args = parser.parse_args(argv)
 
     if args.reset_db and Path("data/finnews.db").exists():
@@ -180,6 +181,73 @@ def main(argv: list[str] | None = None) -> int:
         curated_storylines = load_storylines(args.storylines) if args.storylines.exists() else []
         if curated_storylines:
             db.seed_curated_storylines(curated_storylines)
+
+        if args.rescore_heuristic:
+            weights = load_weights(args.weights)
+            gemini_client, chat_model, _ = _init_gemini_client(args.no_llm)
+            if gemini_client is None:
+                print("[error] --rescore-heuristic requires GEMINI_API_KEY and no --no-llm flag.")
+                return 1
+            rows = db.get_clusters_for_rescore(min_score=weights.watchlist_threshold)
+            print(f"[rescore] Found {len(rows)} heuristic snippet/full clusters >= {weights.watchlist_threshold}...")
+            event_clusters: list[EventCluster] = []
+            id_by_short: dict[str, str] = {}
+            for r in rows:
+                arts_rows = db.get_cluster_articles(r["id"])
+                arts = [
+                    Article(
+                        source_id=a["source_id"],
+                        source_name=a["source_name"],
+                        region=a["region"],
+                        tier=int(a["tier"]),
+                        paywall=bool(a["paywall"]),
+                        lang=a["lang"],
+                        title=a["title"],
+                        url=a["url"],
+                        summary=a["summary"] or "",
+                        published_at=_parse_iso_dt(a["published_at"]),
+                        via_google_news_rss=bool(a["via_google_news_rss"]),
+                        canonical_url=a["canonical_url"],
+                        cited_outlet=a["cited_outlet"],
+                    )
+                    for a in arts_rows
+                ]
+                if not arts:
+                    continue
+                primary = next((a for a in arts if a.url == r["primary_url"]), arts[0])
+                refs = [a for a in arts if a.url != primary.url]
+                short_id = str(r["id"]).split(":", 1)[-1]
+                id_by_short[short_id] = str(r["id"])
+                event_clusters.append(
+                    EventCluster(
+                        cluster_id=short_id,
+                        articles=arts,
+                        primary_article=primary,
+                        reference_sources=refs,
+                        best_tier=int(r["best_tier"]),
+                        independent_source_count=int(r["independent_source_count"]),
+                        independent_source_names=json.loads(r["independent_source_names_json"] or "[]"),
+                        rehash_count=int(r["rehash_count"] or 0),
+                        clustering_mode=str(r["clustering_mode"] or "gemini_embed"),
+                    )
+                )
+            scored = score_clusters(
+                event_clusters,
+                weights,
+                gemini_client=gemini_client,
+                chat_model=chat_model,
+                batch_size=args.batch_size,
+                max_gemini_clusters=len(event_clusters),
+                curated_storylines=curated_storylines,
+                force_all=True,
+            )
+            updated = 0
+            for sc in scored:
+                if sc.scoring_mode == "gemini":
+                    db.update_cluster_from_scored(id_by_short[sc.cluster.cluster_id], sc, auto_approve=args.auto_publish)
+                    updated += 1
+            print(f"[rescore] Updated {updated}/{len(event_clusters)} clusters with Gemini analysis.")
+            return 0
         if args.from_spike is not None:
             ed_id = seed_from_spike_json(
                 db,

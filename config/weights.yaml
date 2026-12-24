@@ -7,7 +7,7 @@ weights:
 thresholds:
   daily: 70
   timeline: 45
-  watchlist: 65
+  watchlist: 60
   soft_daily_cap: 25
 
 defaults:

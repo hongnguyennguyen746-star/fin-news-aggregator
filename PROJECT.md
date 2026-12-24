@@ -31,7 +31,7 @@
    - **Storylines:** Danh sách **12–15 chủ đề cố định** kèm alias EN/VI; chỉ hiển thị công khai khi có **≥ 2 sự kiện**.
 3. **Cổng 3 — Thang 4 trục (100 điểm) & Ngưỡng phân loại:**
    - **Trọng số thử nghiệm v2 (`config/weights.yaml`):** Tác động **35** · Đồng thuận **10** · Liên đới vĩ mô VN **35** · Tính mới **20**.
-   - **Ngưỡng:** `Daily Feed >= 70` · `Single-Source Watchlist >= 65` · `Timeline Only 45–69` · `< 45` loại.
+   - **Ngưỡng:** `Daily Feed >= 70` · `Single-Source Watchlist >= 60` · `Timeline Only 45–69` · `< 45` loại.
 
 ---
 
@@ -121,6 +121,7 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - Lọc & gom cụm: `379 bài thô` → `194 trong phạm vi` (loại `185`) → `131 cụm` (`0.74` gộp mạnh hơn hẳn `0.82`). `title_only_violations = 0`. Tin *"ngân hàng rà soát tài khoản thanh toán"* **0 xuất hiện**.
   - Lưu ý dữ liệu v2: 1 tin vào thẳng `Daily Feed` (`81.5đ`, *Xuất nhập khẩu Việt Nam chính thức vượt 1.200 tỷ USD tính đến 15/12*), 12 tin `timeline_only`, 1 `perspective`, **4 chủ đề đủ `>= 2` sự kiện** (`fed-rates-inflation: 4`, `china-macro: 3`, `global-oil-commodities: 3`, `us-china-tariffs: 2`). Hai batch Gemini gặp `503 UNAVAILABLE` nên tạm rơi về heuristic; các tin NHNN bơm ròng `24.400 tỷ` (`64.3đ`, CafeF 1 nguồn) & giải ngân `176.000 tỷ` (`62.9đ`, VnExpress 1 nguồn) đang sát ngưỡng `watchlist = 65`.
   - Visual QA: Desktop Light (`/` và `/news/...`), Desktop Dark (`/news/...`), Mobile `375px` Dark (không cuộn ngang, tap target 44px), `/storylines`, và `/admin` bị khóa đều pass.
+  - Tinh chỉnh sau nghiệm thu: hạ `watchlist` `65 → 60`, bổ sung `python -m src.ingest --rescore-heuristic` (force rescore các cụm snippet đã lưu bằng Gemini, retry 503 tới 3 lần, không spam retry 429) → chấm thành công **12/12** cụm vĩ mô VN bị bỏ sót (nổi bật: NHNN bơm 24.400 tỷ `85.5đ`, 3 chương trình tín dụng `75.0đ`, VAT 10% xăng dầu `72.8đ`, huy động vốn TP.HCM `72.2đ`, giải ngân 176.000 tỷ `67.8đ`, thuế NK linh kiện xe máy điện `66.8đ`) và duyệt lên bản tin local để xem trực quan.
 
 ---
 

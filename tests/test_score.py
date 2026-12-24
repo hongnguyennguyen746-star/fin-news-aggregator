@@ -70,8 +70,8 @@ def test_bucket_boundaries_70_and_45():
     assert classify_bucket(62, "hard_event", True, False, best_tier=0, weights=weights) == "filtered_out"
     assert classify_bucket(44, "hard_event", True, True, best_tier=0, weights=weights) == "filtered_out"
     assert classify_bucket(85, "hard_event", False, True, best_tier=2, weights=weights) == "watchlist"
-    assert classify_bucket(65, "hard_event", False, False, best_tier=2, weights=weights) == "watchlist"
-    assert classify_bucket(64, "hard_event", False, False, best_tier=2, weights=weights) == "filtered_out"
+    assert classify_bucket(60, "hard_event", False, False, best_tier=2, weights=weights) == "watchlist"
+    assert classify_bucket(59, "hard_event", False, False, best_tier=2, weights=weights) == "filtered_out"
 
 
 def test_perspective_cue_vn_and_redundant_gnews_bullet_suppressed():

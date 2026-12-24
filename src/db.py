@@ -359,3 +359,74 @@ class NewsDB:
             (now, edition_id),
         )
         self._conn.commit()
+
+    def get_clusters_for_rescore(self, min_score: float = 55.0) -> list[dict[str, Any]]:
+        return self._fetchall(
+            "SELECT * FROM clusters WHERE scoring_mode = 'heuristic' AND evidence_level != 'title_only' "
+            "AND review_status != 'merged' AND total_score >= ? ORDER BY total_score DESC",
+            (min_score,),
+        )
+
+    def update_cluster_from_scored(self, db_cluster_id: str, sc: ScoredCluster, auto_approve: bool = False) -> None:
+        slug = (sc.storyline_key or "").strip().lower() or None
+        if slug:
+            self.upsert_storyline(
+                slug=slug,
+                title_en=_slug_to_title(slug),
+                title_vi=_slug_to_title(slug),
+            )
+        review_status = (
+            "approved"
+            if (auto_approve and sc.bucket in ("daily_feed", "perspective", "timeline_only"))
+            else None
+        )
+        params: list[Any] = [
+            slug,
+            sc.is_inflection_point if self.is_postgres else int(sc.is_inflection_point),
+            sc.bucket,
+            sc.event_type,
+            sc.impact_norm,
+            sc.consensus_norm,
+            sc.vn_relevance_norm,
+            sc.novelty_norm,
+            sc.total_score,
+            sc.scoring_mode,
+            sc.title_en,
+            sc.title_vi,
+            json.dumps(sc.bullets_en, ensure_ascii=False),
+            json.dumps(sc.bullets_vi, ensure_ascii=False),
+            sc.vn_implication_en,
+            sc.vn_implication_vi,
+            sc.evidence_level,
+            sc.confidence,
+            json.dumps(sc.facts_en, ensure_ascii=False),
+            json.dumps(sc.facts_vi, ensure_ascii=False),
+            sc.so_what_en,
+            sc.so_what_vi,
+            json.dumps(sc.transmission_en, ensure_ascii=False),
+            json.dumps(sc.transmission_vi, ensure_ascii=False),
+            json.dumps(sc.winners_en, ensure_ascii=False),
+            json.dumps(sc.winners_vi, ensure_ascii=False),
+            json.dumps(sc.losers_en, ensure_ascii=False),
+            json.dumps(sc.losers_vi, ensure_ascii=False),
+            json.dumps(sc.watch_next_en, ensure_ascii=False),
+            json.dumps(sc.watch_next_vi, ensure_ascii=False),
+            sc.reason_en,
+            sc.reason_vi,
+        ]
+        set_sql = (
+            "storyline_slug = ?, is_inflection_point = ?, bucket = ?, event_type = ?, "
+            "impact_norm = ?, consensus_norm = ?, vn_relevance_norm = ?, novelty_norm = ?, "
+            "total_score = ?, scoring_mode = ?, title_en = ?, title_vi = ?, "
+            "bullets_en_json = ?, bullets_vi_json = ?, vn_implication_en = ?, vn_implication_vi = ?, "
+            "evidence_level = ?, confidence = ?, facts_en_json = ?, facts_vi_json = ?, "
+            "so_what_en = ?, so_what_vi = ?, transmission_en_json = ?, transmission_vi_json = ?, "
+            "winners_en_json = ?, winners_vi_json = ?, losers_en_json = ?, losers_vi_json = ?, "
+            "watch_next_en_json = ?, watch_next_vi_json = ?, reason_en = ?, reason_vi = ?"
+        )
+        if review_status is not None:
+            set_sql += ", review_status = ?"
+            params.append(review_status)
+        params.append(db_cluster_id)
+        self._exec(f"UPDATE clusters SET {set_sql} WHERE id = ?", tuple(params))
+        self._conn.commit()

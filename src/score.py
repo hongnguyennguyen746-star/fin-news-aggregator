@@ -646,17 +646,22 @@ def score_clusters(
     max_gemini_clusters: int = 60,
     active_storylines: list[dict[str, Any]] | None = None,
     curated_storylines: list[StorylineConfig] | None = None,
+    force_all: bool = False,
 ) -> list[ScoredCluster]:
     # Compute heuristic baselines keyed by position so duplicate IDs can never drop clusters.
     heuristics = [_heuristic_score(c, weights, curated_storylines=curated_storylines) for c in clusters]
     results_list: list[ScoredCluster] = list(heuristics)
 
     if gemini_client is not None:
-        eligible_indices = [
-            idx
-            for idx, sc in enumerate(heuristics)
-            if sc.trust_passed or sc.bucket == "watchlist"
-        ]
+        eligible_indices = (
+            list(range(len(clusters)))
+            if force_all
+            else [
+                idx
+                for idx, sc in enumerate(heuristics)
+                if sc.trust_passed or sc.bucket == "watchlist"
+            ]
+        )
         eligible_indices.sort(key=lambda idx: heuristics[idx].total_score, reverse=True)
         selected_indices = (
             eligible_indices[:max_gemini_clusters] if max_gemini_clusters > 0 else eligible_indices
@@ -668,7 +673,7 @@ def score_clusters(
             batch = [clusters[idx] for idx in idx_chunk]
             batch_scores: dict[str, ScoredCluster] | None = None
             last_exc: Exception | None = None
-            for attempt in range(2):
+            for attempt in range(3):
                 try:
                     batch_scores = _score_batch_with_gemini(
                         batch,
@@ -684,8 +689,8 @@ def score_clusters(
                     is_transient = isinstance(exc, json.JSONDecodeError) or any(
                         tok in str(exc) for tok in ("503", "UNAVAILABLE", "Expecting")
                     )
-                    if attempt == 0 and is_transient:
-                        time.sleep(2.0)
+                    if attempt < 2 and is_transient:
+                        time.sleep(3.0 * (attempt + 1))
                         continue
                     break
 

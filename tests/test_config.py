@@ -34,7 +34,7 @@ def test_load_weights_matches_spec_defaults():
     assert weights.impact + weights.consensus + weights.vn_relevance + weights.novelty == 100
     assert weights.daily_threshold == 70
     assert weights.timeline_threshold == 45
-    assert weights.watchlist_threshold == 65
+    assert weights.watchlist_threshold == 60
     assert weights.soft_daily_cap == 25
     assert weights.default_lang == "vi"
     assert weights.rehash_similarity_threshold == 0.85
