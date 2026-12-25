@@ -64,9 +64,12 @@ fin-news-aggregator/
 ├── web/                            # Next.js 15 App Router + TypeScript + Tailwind v4
 │   ├── src/lib/db.ts               # Dual Node 26 node:sqlite (local) / pg (Supabase)
 │   ├── src/lib/auth.ts             # Khóa /admin bằng ADMIN_PASSWORD + cookie HMAC-SHA256
-│   ├── src/app/page.tsx            # Trang chủ Editorial Brief (Daily Brief + Perspective)
+│   ├── src/lib/market.ts           # Kiểu dữ liệu, sanitize mã & DEFAULT_WATCHLIST (VCB,FPT,HPG,TCB,MWG)
+│   ├── src/app/page.tsx            # Trang chủ Editorial Brief + Ticker + Watchlist + Video nổi bật
 │   ├── src/app/storylines/         # Danh sách Storylines & /storylines/[slug] Timeline
 │   ├── src/app/admin/              # Hàng đợi duyệt 5 phút (Approve/Hide/Promote/Merge/Edit/Publish)
+│   ├── src/app/api/market/         # API chỉ số (VNDirect) & giá cổ phiếu (VPS), cache 2–3 phút
+│   ├── src/app/api/videos/         # API Video VTV24 / TCBS / CNBC TV (YOUTUBE_API_KEY + RSS fallback)
 │   └── src/app/api/admin/          # API routes bảo vệ bởi cookie admin
 └── .github/workflows/ingest.yml    # Cron 3 đợt/ngày (07:30, 12:15, 18:30 giờ VN)
 ```
@@ -97,7 +100,8 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
 ## 5. Điểm tồn đọng / Gợi ý phiên tiếp theo
 
 - **Bảo mật:** Nên xoay/tạo lại `GEMINI_API_KEY` mới trên Google AI Studio (vì key cũ từng xuất hiện trong comment file `.env`).
-- **Nguồn cần theo dõi:** `NHNN (SBV)` (ít tin dịp lễ 24–25/12). `baodautu` (các URL `.rss` trả XML rỗng 1.235 byte) và `saigontimes` (`/feed/` trả HTML có script kiểm tra bot; `kinhtesaigon.vn` lỗi self-signed SSL) đã chuyển sang GNews RSS trực tiếp để giữ sạch log sức khỏe nguồn (không bypass chống bot).
+- **Tùy chọn ổn định Video 100%:** Feed RSS công khai YouTube (`feeds/videos.xml`) chập chờn `503` theo từng kênh; có thể thêm **`YOUTUBE_API_KEY`** miễn phí (10.000 quota/ngày, 3 kênh chỉ tốn vài lượt) vào `web/.env.local` và Vercel.
+- **Nguồn cần theo dõi:** `NHNN (SBV)` (ít tin dịp lễ 24–25/12). `baodautu` (các URL `.rss` trả XML rỗng 1.235 byte) và `saigontimes` (`/feed/` trả HTML có script kiểm tra bot; `kinhtesaigon.vn` lỗi self-signed SSL) đã chuyển sang GNews RSS trực tiếp để giữ sạch log sức khỏe nguồn (không bypass chống bot). `apipubaws.tcbs.com.vn` trả Cloudflare `403` (không bypass) — web dùng **VNDirect + VPS** công khai 0đ.
 - **Cần kiểm chứng thực tế trên đợt ingest mới:** Kiểm tra ngưỡng `cluster_cosine_threshold_embed: 0.74` mới hạ xem đã gộp gọn các bài cùng sự kiện (kiểu 4 bài PCE Mỹ) và ghép chéo EN ↔ VI tốt hơn chưa.
 - **Deploy public (khi sẵn sàng):** Tạo Supabase free → chạy `db/schema.postgres.sql` → nạp Secrets vào GitHub Actions → deploy `web/` lên Vercel.
 
@@ -140,6 +144,11 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - **UI polish (`web/`):** Cân hàng lưới ảnh 2 cột (khi lẻ thẻ ảnh, thẻ cuối mở rộng ngang `sm:col-span-2` ảnh trái – chữ phải); `object-top` chống cắt đỉnh đầu ảnh chân dung; `fetchPriority="high"` + bỏ `loading="lazy"` cho ảnh Hero LCP (và `overflow-clip` thay `overflow-hidden`); viền đáy dark mode `#1E2430` dưới `#0B0D12` masthead; mở lại link **`Chủ đề`** trên mobile (`<sm`) và tăng vùng bấm `EN`/`VI` lên `44×44px`.
   - **Sửa lỗi hydration React `#418`:** Truyền `serverNowMs` từ Server Component `page.tsx` xuống `NewsBriefClient` (thay vì gọi `Date.now()` khi render) và thêm `suppressHydrationWarning` cho `<meta name="color-scheme">` do script chống chớp sáng cập nhật trước hydrate.
   - **Pipeline `src/fetch.py` + `src/ingest.py` + `config/sources.yaml` (TDD, 44/44 test pass):** Tự strip BOM/khoảng trắng đầu XML trước `feedparser.parse`; thêm `extract_page_metadata()` + `enrich_cluster_primaries()` chỉ kéo `og:image` & `meta description` cho **bài đại diện trực tiếp không paywall** (bỏ qua GNews & paywall); chuyển `baochinhphu` → `https://baochinhphu.vn/kinh-te.rss` (200, 50 bài, `gnews=False`), `yahoo_finance` → `https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,^IXIC,CL=F,GC=F&region=US&lang=en-US` (200, 18 bài, `gnews=False`), `baodautu` & `saigontimes` → GNews RSS trực tiếp.
+- **Market Ticker, Cổ phiếu theo dõi & Video nổi bật:**
+  - **Khảo sát TCBS MCP / API:** Remote MCP chính thức của TCBS (`https://mcp.tcbs.com.vn/mcp/tcinvest/`) dùng OAuth 2.0 / iOTP cho AI agent (không gắn trực tiếp vào website); `apipubaws.tcbs.com.vn` trả Cloudflare `403` (không bypass). Chuyển sang **VNDirect finfo API** (`VN-INDEX`, `VN30`, `HNX-INDEX`) + **VPS datafeed** (giá cổ phiếu theo danh sách, tự tính dấu `+/-` từ `price - refPrice` vì VPS đôi lúc bỏ dấu âm).
+  - **API mới:** `/api/market` (cache 2–3 phút, sanitize mã) & `/api/videos` (VTV24 lọc `"Tài chính Kinh doanh"` / vĩ mô, TCBS `@TechcomSecurities`, CNBC TV `@CNBCtelevision`; ưu tiên YouTube Data API v3 khi có `YOUTUBE_API_KEY`, fallback RSS cache riêng từng kênh 30p + stale fallback 24h + retry 500ms).
+  - **UI mới (`MarketTickerStrip`, `StockWatchlistRail`, `VideoSection`):** Thanh Ticker `#12161F` sát dưới category strip; bảng **`CỔ PHIẾU THEO DÕI`** mặc định `VCB, FPT, HPG, TCB, MWG` cho phép tự thêm/bỏ mã kiểm tra live qua VPS và lưu `localStorage`; mục **`VIDEO NỔI BẬT`** full-width 4 cột (`aspect-[16/9]`, mở YouTube tab mới, có link kênh trực tiếp khi RSS `503`).
+  - **Kiểm chứng:** `next build` pass (`/` First Load JS `117 kB`, 0 lỗi TS/lint); `/api/market` live (`VN-INDEX 1,575.22 +0.26%`, `TCB 18.25 -2.67%`); Visual & interactive QA pass (`ZZZZ` báo lỗi, `SSI` thêm + giữ sau reload + xóa, Dark mode, Mobile `375×812` không tràn ngang, `0` console errors). Ghi nhận YouTube `feeds/videos.xml` đang chập chờn `503` (1579 byte) → cần `YOUTUBE_API_KEY` free để ổn định 100%.
 
 ---
 

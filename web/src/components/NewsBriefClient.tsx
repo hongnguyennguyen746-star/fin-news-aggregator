@@ -1,11 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ClusterRecord, StorylineSummary } from "@/lib/db";
 import { resolveCategory, type CategoryId } from "@/lib/categories";
+import {
+  DEFAULT_WATCHLIST,
+  MAX_WATCHLIST_SYMBOLS,
+  type MarketPayload,
+  type VideosPayload,
+} from "@/lib/market";
+import { MarketTickerStrip } from "./MarketTickerStrip";
 import { NewsThumbnail } from "./NewsThumbnail";
+import { StockWatchlistRail } from "./StockWatchlistRail";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
+import { VideoSection } from "./VideoSection";
 
 function formatCompactAge(iso: string | null, lang: "vi" | "en", nowMs: number): string {
   if (!iso) return "";
@@ -45,6 +54,127 @@ export function NewsBriefClient({
   const { lang, updateLang, toggleTheme } = useLangAndTheme();
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
+
+  // Client-only watchlist + market/video state (zero SSR hydration mismatch).
+  const [watchlist, setWatchlist] = useState<string[]>(DEFAULT_WATCHLIST);
+  const [watchlistReady, setWatchlistReady] = useState(false);
+  const [marketData, setMarketData] = useState<MarketPayload | null>(null);
+  const [marketLoading, setMarketLoading] = useState(true);
+  const [watchlistError, setWatchlistError] = useState("");
+  const [videosData, setVideosData] = useState<VideosPayload | null>(null);
+  const [videosLoading, setVideosLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("finbrief_watchlist");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const valid = parsed
+            .map((s) => String(s || "").trim().toUpperCase())
+            .filter((s) => /^[A-Z0-9]{2,10}$/.test(s))
+            .slice(0, MAX_WATCHLIST_SYMBOLS);
+          setWatchlist(valid);
+        }
+      }
+    } catch {
+      // Ignore storage errors.
+    } finally {
+      setWatchlistReady(true);
+    }
+  }, []);
+
+  const persistWatchlist = (next: string[]) => {
+    setWatchlist(next);
+    try {
+      window.localStorage.setItem("finbrief_watchlist", JSON.stringify(next));
+    } catch {
+      // Ignore storage errors.
+    }
+  };
+
+  const loadMarket = useCallback(async (symbols: string[]) => {
+    setMarketLoading(true);
+    try {
+      const q = encodeURIComponent(symbols.join(","));
+      const res = await fetch(`/api/market?symbols=${q}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = (await res.json()) as MarketPayload;
+      setMarketData(json);
+    } catch {
+      // Keep last known quotes on transient error.
+    } finally {
+      setMarketLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!watchlistReady) return;
+    void loadMarket(watchlist);
+  }, [watchlistReady, watchlist, loadMarket]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setVideosLoading(true);
+      try {
+        const res = await fetch("/api/videos");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as VideosPayload;
+        if (active) setVideosData(json);
+      } catch {
+        // Leave empty on failure.
+      } finally {
+        if (active) setVideosLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAddSymbol = async (raw: string) => {
+    setWatchlistError("");
+    const sym = raw.trim().toUpperCase();
+    if (!/^[A-Z0-9]{2,10}$/.test(sym)) {
+      setWatchlistError(lang === "vi" ? "Mã không hợp lệ." : "Invalid ticker format.");
+      return;
+    }
+    if (watchlist.includes(sym)) {
+      setWatchlistError(lang === "vi" ? `${sym} đã có trong danh sách.` : `${sym} is already tracked.`);
+      return;
+    }
+    if (watchlist.length >= MAX_WATCHLIST_SYMBOLS) {
+      setWatchlistError(
+        lang === "vi"
+          ? `Tối đa ${MAX_WATCHLIST_SYMBOLS} mã.`
+          : `Maximum ${MAX_WATCHLIST_SYMBOLS} tickers.`
+      );
+      return;
+    }
+    try {
+      const res = await fetch(`/api/market?symbols=${encodeURIComponent(sym)}`);
+      if (!res.ok) throw new Error("lookup_failed");
+      const json = (await res.json()) as MarketPayload;
+      const found = json.stocks.some((s) => s.symbol === sym && (s.price > 0 || s.refPrice > 0));
+      if (!found) {
+        setWatchlistError(
+          lang === "vi" ? `Không tìm thấy mã ${sym} trên VPS.` : `Ticker ${sym} not found on VPS.`
+        );
+        return;
+      }
+      persistWatchlist([...watchlist, sym]);
+    } catch {
+      setWatchlistError(
+        lang === "vi" ? "Không kiểm tra được mã lúc này." : "Could not verify ticker right now."
+      );
+    }
+  };
+
+  const handleRemoveSymbol = (sym: string) => {
+    setWatchlistError("");
+    persistWatchlist(watchlist.filter((s) => s !== sym));
+  };
 
   const dailyClusters = useMemo(
     () => clusters.filter((c) => c.bucket === "daily_feed"),
@@ -126,9 +256,16 @@ export function NewsBriefClient({
         onSearchChange={setQuery}
       />
 
+      <MarketTickerStrip
+        indices={marketData?.indices || []}
+        updatedAt={marketData?.updatedAt || null}
+        loading={marketLoading}
+        lang={lang}
+      />
+
       <main
         id="main-content"
-        className="max-w-[1180px] mx-auto px-4 sm:px-6 pt-7 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-y-10 lg:gap-y-0 items-start"
+        className="max-w-[1180px] mx-auto px-4 sm:px-6 pt-7 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-y-10 lg:gap-y-0 items-start"
       >
         <h1 className="sr-only">
           {lang === "vi" ? "Bản tin vĩ mô Việt Nam" : "Vietnam Macro Briefing"}
@@ -433,7 +570,19 @@ export function NewsBriefClient({
             </section>
           ) : null}
 
-          {/* 2. CẦN THEO DÕI TIẾP (Numbered editorial list, zero boxes) */}
+          {/* 2. CỔ PHIẾU THEO DÕI (Live VPS quotes + editable local watchlist) */}
+          <StockWatchlistRail
+            symbols={watchlist}
+            stocks={marketData?.stocks || []}
+            loading={marketLoading}
+            error={watchlistError}
+            lang={lang}
+            onAddSymbol={handleAddSymbol}
+            onRemoveSymbol={handleRemoveSymbol}
+            onRefresh={() => void loadMarket(watchlist)}
+          />
+
+          {/* 3. CẦN THEO DÕI TIẾP (Numbered editorial list, zero boxes) */}
           {watchNextItems.length > 0 ? (
             <section>
               <h2
@@ -513,6 +662,8 @@ export function NewsBriefClient({
           ) : null}
         </aside>
       </main>
+
+      <VideoSection data={videosData} loading={videosLoading} lang={lang} />
     </div>
   );
 }
