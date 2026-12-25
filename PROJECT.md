@@ -124,6 +124,14 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - Tinh chỉnh sau nghiệm thu: hạ `watchlist` `65 → 60`, bổ sung `python -m src.ingest --rescore-heuristic` (force rescore các cụm snippet đã lưu bằng Gemini, retry 503 tới 3 lần, không spam retry 429) → chấm thành công **12/12** cụm vĩ mô VN bị bỏ sót (nổi bật: NHNN bơm 24.400 tỷ `85.5đ`, 3 chương trình tín dụng `75.0đ`, VAT 10% xăng dầu `72.8đ`, huy động vốn TP.HCM `72.2đ`, giải ngân 176.000 tỷ `67.8đ`, thuế NK linh kiện xe máy điện `66.8đ`) và duyệt lên bản tin local để xem trực quan.
   - Bổ sung UI theo góp ý CafeF (thay đổi quy tắc "không thumbnail" cũ): mở rộng layout full-width **`1280px`** dạng lưới 2 cột (67% luồng tin chính có **1 tin Hero nổi bật** + danh sách có thumbnail bê từ RSS/og:image; 33% **Sidebar tổng hợp** gồm *Siêu tóm tắt hôm nay*, *Cần theo dõi tiếp* gom từ `watch_next`, và *Chủ đề đang nóng*), kèm **taskbar 6 chuyên mục trên cùng** không bị cắt ngang và **tag chuyên mục** ngay trên mỗi bài.
 
+### Phiên 3 — 2026-12-25
+- **Kiểm chứng đợt ingest ngày mới (`2026-12-25-morning`, 24h, `status=draft`):**
+  - Chạy mượt trong `2m25s`, **0 lỗi 429, 0 lỗi 503**.
+  - Sức khỏe nguồn: `15 ok`, `3 ok_fallback` (`yahoo_finance`, `baochinhphu`, `baodautu`), `5 empty` (Fed/WB/IMF/GSO/SBV dịp lễ 25/12), `1 dead` (`saigontimes`).
+  - Lọc tăng dần: `113 trong phạm vi` (tự bỏ qua 23 bài đã lưu hôm qua) → **`90 bài mới`** → **`65 cụm`** (`100% gemini_embed`, **`59/65` chấm bằng Gemini**, `title_only_violations = 0`).
+  - Thumbnail RSS tự động hoạt động: **`28/90 bài`** & **`20/65 cụm`** (4/4 cụm có snippet ở top đều có ảnh tự động).
+  - Kết quả nháp chờ duyệt tại `/admin`: `daily_feed: 1` (*Hơn 10 triệu tỷ đồng tiền gửi của dân và thông điệp của Thủ tướng*, `72.2đ`, 2 nguồn), `watchlist: 1` (*Hàng hóa, dịch vụ trở lại thuế VAT 10% đầu 2027*, `78.0đ`), `timeline_only: 2`, `perspective: 1` (3 nguồn T0 Báo Chính phủ; lưu ý có 1 ký tự lỗi typo `"tạo基"` có thể sửa nhanh trong `/admin`).
+
 ---
 
 ## 7. Bản đồ Agent Skills đang cài (dùng xuyên suốt)
