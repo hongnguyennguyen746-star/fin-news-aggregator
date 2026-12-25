@@ -6,12 +6,13 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urljoin
 
 import feedparser
 import httpx
 from bs4 import BeautifulSoup
 
-from src.models import Article, FeedHealth, SourceConfig
+from src.models import Article, EventCluster, FeedHealth, SourceConfig
 
 DEFAULT_HEADERS = {
     "User-Agent": (
@@ -73,6 +74,106 @@ def _parse_entry_datetime(entry: Any) -> datetime | None:
     return None
 
 
+def _strip_xml_preamble(raw: bytes) -> bytes:
+    return raw.lstrip(b"\xef\xbb\xbf \t\r\n")
+
+
+def extract_page_metadata(html_text: str, base_url: str = "") -> tuple[str, str]:
+    if not html_text:
+        return "", ""
+    soup = BeautifulSoup(html_text, "html.parser")
+    image_url = ""
+    for attr, key in (
+        ("property", "og:image"),
+        ("property", "og:image:url"),
+        ("name", "twitter:image"),
+        ("name", "twitter:image:src"),
+    ):
+        tag = soup.find("meta", attrs={attr: key})
+        val = str(tag.get("content", "")).strip() if tag else ""
+        if not val:
+            continue
+        candidate = urljoin(base_url, val) if base_url else val
+        if candidate.startswith(("http://", "https://")):
+            image_url = candidate
+            break
+
+    snippet = ""
+    for attr, key in (
+        ("property", "og:description"),
+        ("name", "description"),
+        ("name", "twitter:description"),
+    ):
+        tag = soup.find("meta", attrs={attr: key})
+        val = _strip_html(str(tag.get("content", ""))) if tag else ""
+        if val:
+            snippet = val[:1000]
+            break
+
+    return image_url, snippet
+
+
+def enrich_cluster_primaries(
+    clusters: list[EventCluster],
+    timeout_sec: float = 8.0,
+    delay_sec: float = 0.25,
+    max_fetches: int = 40,
+    client: httpx.Client | None = None,
+) -> int:
+    html_headers = {
+        "User-Agent": DEFAULT_HEADERS["User-Agent"],
+        "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+    }
+    enriched = 0
+    fetches = 0
+    owns_client = client is None
+    http_client = client or httpx.Client(timeout=timeout_sec)
+    try:
+        for cluster in clusters:
+            if fetches >= max_fetches:
+                break
+            primary = cluster.primary_article
+            if primary.paywall or primary.via_google_news_rss:
+                continue
+            if not primary.url.startswith(("http://", "https://")):
+                continue
+
+            has_cluster_image = bool(primary.image_url) or any(a.image_url for a in cluster.articles)
+            current_summary_len = len((primary.summary or "").strip())
+            needs_image = not has_cluster_image
+            needs_snippet = current_summary_len < 60
+            if not needs_image and not needs_snippet:
+                continue
+
+            if fetches > 0 and delay_sec > 0:
+                time.sleep(delay_sec)
+            fetches += 1
+            try:
+                resp = http_client.get(primary.url, headers=html_headers, follow_redirects=True)
+            except httpx.HTTPError:
+                continue
+            if resp.status_code != 200:
+                continue
+            content_type = resp.headers.get("content-type", "").lower()
+            if "html" not in content_type:
+                continue
+
+            img_url, snippet = extract_page_metadata(resp.text, base_url=str(resp.url))
+            updated = False
+            if needs_image and img_url:
+                primary.image_url = img_url
+                updated = True
+            if needs_snippet and snippet and len(snippet) > current_summary_len:
+                primary.summary = snippet
+                updated = True
+            if updated:
+                enriched += 1
+    finally:
+        if owns_client:
+            http_client.close()
+    return enriched
+
+
 def parse_feed_entries(
     xml_bytes: bytes,
     source: SourceConfig,
@@ -80,7 +181,7 @@ def parse_feed_entries(
     via_google_news_rss: bool | None = None,
     max_items: int = 25,
 ) -> list[Article]:
-    parsed = feedparser.parse(xml_bytes)
+    parsed = feedparser.parse(_strip_xml_preamble(xml_bytes))
     is_gnews = source.via_google_news_rss if via_google_news_rss is None else via_google_news_rss
     articles: list[Article] = []
 
@@ -153,13 +254,14 @@ def _try_fetch_url(
     if status_code >= 400:
         return [], status_code, 0, f"HTTP {status_code}"
 
-    parsed = feedparser.parse(resp.content)
+    cleaned_xml = _strip_xml_preamble(resp.content)
+    parsed = feedparser.parse(cleaned_xml)
     raw_count = len(parsed.entries)
     if raw_count == 0 and getattr(parsed, "bozo", False):
         return [], status_code, 0, f"Invalid feed: {parsed.bozo_exception}"
 
     kept = parse_feed_entries(
-        resp.content,
+        cleaned_xml,
         source,
         cutoff_utc=cutoff_utc,
         via_google_news_rss=is_gnews,

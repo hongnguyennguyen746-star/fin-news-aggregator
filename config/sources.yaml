@@ -112,7 +112,7 @@ sources:
     tier: 2
     paywall: false
     lang: en
-    url: https://finance.yahoo.com/news/rssindex
+    url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,^IXIC,CL=F,GC=F&region=US&lang=en-US"
     fallback_url: "https://news.google.com/rss/search?q=site:finance.yahoo.com+(Fed+OR+rates+OR+stocks+OR+inflation)+when:3d&hl=en-US&gl=US&ceid=US:en"
     via_google_news_rss: false
 
@@ -143,7 +143,7 @@ sources:
     tier: 0
     paywall: false
     lang: vi
-    url: https://baochinhphu.vn/rss/kinh-te.rss
+    url: https://baochinhphu.vn/kinh-te.rss
     fallback_url: "https://news.google.com/rss/search?q=site:baochinhphu.vn+(GDP+OR+CPI+OR+l%C3%A3i+su%E1%BA%A5t+OR+t%E1%BB%B7+gi%C3%A1+OR+t%C3%ADn+d%E1%BB%A5ng+OR+FDI)+when:3d&hl=vi&gl=VN&ceid=VN:vi"
     via_google_news_rss: false
 
@@ -221,9 +221,9 @@ sources:
     tier: 2
     paywall: false
     lang: vi
-    url: https://baodautu.vn/tai-chinh-chung-khoan.rss
-    fallback_url: "https://news.google.com/rss/search?q=site:baodautu.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
-    via_google_news_rss: false
+    # Direct *.rss endpoints return an empty 1235-byte XML shell as of 2026-12; use Google News RSS directly.
+    url: "https://news.google.com/rss/search?q=site:baodautu.vn+when:3d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: true
 
   - id: saigontimes
     name: TBKTSG (Saigon Times)
@@ -231,6 +231,6 @@ sources:
     tier: 2
     paywall: false
     lang: vi
-    url: https://thesaigontimes.vn/feed/
-    fallback_url: "https://news.google.com/rss/search?q=site:thesaigontimes.vn+when:7d&hl=vi&gl=VN&ceid=VN:vi"
-    via_google_news_rss: false
+    # Direct /feed/ returns HTML with bot-check script and kinhtesaigon.vn has self-signed SSL; use Google News RSS directly.
+    url: "https://news.google.com/rss/search?q=site:thesaigontimes.vn+when:7d&hl=vi&gl=VN&ceid=VN:vi"
+    via_google_news_rss: true

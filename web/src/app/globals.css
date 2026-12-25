@@ -9,6 +9,7 @@
   --muted: light-dark(#525866, #9BA4B5);
   --line: light-dark(#DFDFDF, #262D3B);
   --line-strong: light-dark(#0A0A0A, #E8ECF3);
+  --masthead-border: light-dark(transparent, #1E2430);
   --accent: light-dark(#1D4ED8, #7EA2FF);
   --urgent: light-dark(#C0362C, #FF8A80);
   --positive: light-dark(#087A55, #4CC79A);

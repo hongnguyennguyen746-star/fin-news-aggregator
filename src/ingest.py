@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from src.clean import clean_and_dedupe_urls
 from src.cluster import cluster_articles
 from src.db import NewsDB
-from src.fetch import fetch_all_sources
+from src.fetch import enrich_cluster_primaries, fetch_all_sources
 from src.main import _init_gemini_client
 from src.models import Article, EventCluster, FeedHealth, ScoredCluster, load_sources, load_storylines, load_weights
 from src.score import score_clusters
@@ -275,7 +275,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[2/5] In-scope: {len(kept)} (dropped {len(dropped)}) → Fresh unseen: {len(fresh)}")
 
         clusters = cluster_articles(fresh, weights, gemini_client=gemini_client, embed_model=embed_model)
-        print(f"[3/5] Formed {len(clusters)} clusters; scoring with {len(active_storylines)} active storylines...")
+        enriched = enrich_cluster_primaries(clusters)
+        print(
+            f"[3/5] Formed {len(clusters)} clusters (enriched {enriched} direct primaries); "
+            f"scoring with {len(active_storylines)} active storylines..."
+        )
         scored = score_clusters(
             clusters,
             weights,

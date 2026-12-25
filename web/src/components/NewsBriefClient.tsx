@@ -7,11 +7,11 @@ import { resolveCategory, type CategoryId } from "@/lib/categories";
 import { NewsThumbnail } from "./NewsThumbnail";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
 
-function formatCompactAge(iso: string | null, lang: "vi" | "en"): string {
+function formatCompactAge(iso: string | null, lang: "vi" | "en", nowMs: number): string {
   if (!iso) return "";
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return iso.slice(5, 10);
-  const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+  const diffMin = Math.max(1, Math.floor((nowMs - ts) / 60000));
   if (diffMin < 60) return lang === "vi" ? `${diffMin}p` : `${diffMin}m`;
   const diffH = Math.floor(diffMin / 60);
   if (diffH < 48) return lang === "vi" ? `${diffH}g` : `${diffH}h`;
@@ -19,11 +19,11 @@ function formatCompactAge(iso: string | null, lang: "vi" | "en"): string {
   return lang === "vi" ? `${diffD}n` : `${diffD}d`;
 }
 
-function formatRelativeTime(iso: string | null, lang: "vi" | "en"): string {
+function formatRelativeTime(iso: string | null, lang: "vi" | "en", nowMs: number): string {
   if (!iso) return "";
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return iso.slice(0, 10);
-  const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+  const diffMin = Math.max(1, Math.floor((nowMs - ts) / 60000));
   if (diffMin < 60) return lang === "vi" ? `${diffMin} phút trước` : `${diffMin} min ago`;
   const diffH = Math.floor(diffMin / 60);
   if (diffH < 48) return lang === "vi" ? `${diffH} giờ trước` : `${diffH} hr ago`;
@@ -35,10 +35,12 @@ export function NewsBriefClient({
   clusters,
   storylineLabels,
   storylines,
+  serverNowMs,
 }: {
   clusters: ClusterRecord[];
   storylineLabels: Record<string, { vi: string; en: string }>;
   storylines: StorylineSummary[];
+  serverNowMs: number;
 }) {
   const { lang, updateLang, toggleTheme } = useLangAndTheme();
   const [query, setQuery] = useState("");
@@ -160,7 +162,7 @@ export function NewsBriefClient({
               : lang === "vi"
                 ? heroItem.so_what_vi || heroItem.vn_implication_vi
                 : heroItem.so_what_en || heroItem.vn_implication_en;
-            const rel = formatRelativeTime(heroItem.published_at, lang);
+            const rel = formatRelativeTime(heroItem.published_at, lang, serverNowMs);
 
             return (
               <article
@@ -170,7 +172,7 @@ export function NewsBriefClient({
                 {heroItem.primary_image_url ? (
                   <Link
                     href={`/news/${encodeURIComponent(heroItem.id)}`}
-                    className="block mb-4 overflow-hidden"
+                    className="block mb-4 overflow-clip"
                     style={{ background: "var(--surface)" }}
                     tabIndex={-1}
                     aria-hidden="true"
@@ -178,7 +180,8 @@ export function NewsBriefClient({
                     <NewsThumbnail
                       src={heroItem.primary_image_url}
                       alt=""
-                      className="w-full aspect-[16/9] max-h-[370px] object-cover block"
+                      priority
+                      className="w-full aspect-[16/9] max-h-[370px] object-cover object-top block"
                     />
                   </Link>
                 ) : null}
@@ -221,10 +224,11 @@ export function NewsBriefClient({
             );
           })() : null}
 
-          {/* 2-Column Aligned Photo Grid (all cards have sharp 16:10 thumbnails) */}
+          {/* 2-Column Aligned Photo Grid (odd trailing item expands to horizontal split feature) */}
           {photoStories.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-8 pb-7">
-              {photoStories.map((item) => {
+              {photoStories.map((item, idx) => {
+                const isOddLast = photoStories.length % 2 === 1 && idx === photoStories.length - 1;
                 const title = lang === "vi" ? item.title_vi : item.title_en;
                 const cat = resolveCategory(item.storyline_slug, item.title_vi || item.title_en);
                 const isTitleOnly = item.evidence_level === "title_only";
@@ -235,17 +239,25 @@ export function NewsBriefClient({
                   : lang === "vi"
                     ? item.so_what_vi || item.vn_implication_vi
                     : item.so_what_en || item.vn_implication_en;
-                const rel = formatRelativeTime(item.published_at, lang);
+                const rel = formatRelativeTime(item.published_at, lang, serverNowMs);
 
                 return (
                   <article
                     key={item.id}
-                    className="flex flex-col pb-5 border-b"
+                    className={
+                      isOddLast
+                        ? "sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-3 items-start pb-5 border-b"
+                        : "flex flex-col pb-5 border-b"
+                    }
                     style={{ borderColor: "var(--line)" }}
                   >
                     <Link
                       href={`/news/${encodeURIComponent(item.id)}`}
-                      className="block mb-3 overflow-hidden"
+                      className={
+                        isOddLast
+                          ? "sm:col-span-5 block overflow-clip"
+                          : "block mb-3 overflow-clip"
+                      }
                       style={{ background: "var(--surface)" }}
                       tabIndex={-1}
                       aria-hidden="true"
@@ -253,43 +265,55 @@ export function NewsBriefClient({
                       <NewsThumbnail
                         src={item.primary_image_url}
                         alt=""
-                        className="w-full aspect-[16/10] object-cover block"
+                        className="w-full aspect-[16/10] object-cover object-top block"
                       />
                     </Link>
 
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.05em] mb-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCategory(cat.id)}
-                        className="font-bold hover:underline cursor-pointer"
-                        style={{ color: "var(--accent)" }}
-                      >
-                        {lang === "vi" ? cat.vi : cat.en}
-                      </button>
-                    </div>
+                    <div className={isOddLast ? "sm:col-span-7 flex flex-col min-w-0 h-full" : "flex flex-col flex-1 min-w-0"}>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.05em] mb-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCategory(cat.id)}
+                          className="font-bold hover:underline cursor-pointer"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          {lang === "vi" ? cat.vi : cat.en}
+                        </button>
+                      </div>
 
-                    <h2 className="text-[17px] leading-[1.35] tracking-[-0.01em] font-bold mb-1.5">
-                      <Link
-                        href={`/news/${encodeURIComponent(item.id)}`}
-                        className="hover:underline line-clamp-3"
-                        style={{ color: "var(--ink)" }}
+                      <h2
+                        className={
+                          isOddLast
+                            ? "text-[20px] leading-[1.3] tracking-[-0.015em] font-bold mb-2"
+                            : "text-[17px] leading-[1.35] tracking-[-0.01em] font-bold mb-1.5"
+                        }
                       >
-                        {title}
-                      </Link>
-                    </h2>
+                        <Link
+                          href={`/news/${encodeURIComponent(item.id)}`}
+                          className="hover:underline line-clamp-3"
+                          style={{ color: "var(--ink)" }}
+                        >
+                          {title}
+                        </Link>
+                      </h2>
 
-                    {soWhat ? (
-                      <p
-                        className="text-[13.5px] leading-[1.5] line-clamp-2 mb-2.5"
-                        style={{ color: "var(--muted)" }}
-                      >
-                        {soWhat}
-                      </p>
-                    ) : null}
+                      {soWhat ? (
+                        <p
+                          className={
+                            isOddLast
+                              ? "text-[14px] leading-[1.55] line-clamp-3 mb-3"
+                              : "text-[13.5px] leading-[1.5] line-clamp-2 mb-2.5"
+                          }
+                          style={{ color: "var(--muted)" }}
+                        >
+                          {soWhat}
+                        </p>
+                      ) : null}
 
-                    <div className="mt-auto text-[12px] tabular-nums" style={{ color: "var(--muted)" }}>
-                      {item.primary_source_name}
-                      {rel ? ` · ${rel}` : ""}
+                      <div className="mt-auto text-[12px] tabular-nums" style={{ color: "var(--muted)" }}>
+                        {item.primary_source_name}
+                        {rel ? ` · ${rel}` : ""}
+                      </div>
                     </div>
                   </article>
                 );
@@ -318,7 +342,7 @@ export function NewsBriefClient({
                     : lang === "vi"
                       ? item.so_what_vi || item.vn_implication_vi
                       : item.so_what_en || item.vn_implication_en;
-                  const rel = formatRelativeTime(item.published_at, lang);
+                  const rel = formatRelativeTime(item.published_at, lang, serverNowMs);
 
                   return (
                     <article
@@ -382,7 +406,7 @@ export function NewsBriefClient({
               <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
                 {latestRail.map((item) => {
                   const title = lang === "vi" ? item.title_vi : item.title_en;
-                  const age = formatCompactAge(item.published_at, lang);
+                  const age = formatCompactAge(item.published_at, lang, serverNowMs);
                   return (
                     <li key={item.id} className="py-3 first:pt-1">
                       <Link

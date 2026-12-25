@@ -14,6 +14,7 @@ export default async function HomePage() {
       clusters={clusters}
       storylineLabels={storylineLabels}
       storylines={storylines}
+      serverNowMs={Date.now()}
     />
   );
 }

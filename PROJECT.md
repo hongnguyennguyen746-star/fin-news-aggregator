@@ -46,14 +46,14 @@ fin-news-aggregator/
 │   ├── design-v2-mvp.md            # Thiết kế Giai đoạn 2 (MVP Website)
 │   └── superpowers/plans/          # Kế hoạch triển khai chi tiết từng giai đoạn
 ├── config/
-│   ├── sources.yaml                # 23 nguồn Global + VN (Tier 0/1/2, paywall, GNews fallback)
+│   ├── sources.yaml                # 24 nguồn Global + VN (Tier 0/1/2, paywall, GNews fallback)
 │   └── weights.yaml                # Trọng số 4 trục, ngưỡng cắt, từ khóa phạm vi/loại trừ
 ├── db/
 │   ├── schema.sqlite.sql           # Schema 5 bảng cho SQLite local (data/finnews.db)
 │   └── schema.postgres.sql         # Schema 5 bảng tương đương cho Supabase Postgres
-├── src/                            # Python Pipeline (34 unit tests pass)
+├── src/                            # Python Pipeline (44 unit tests pass)
 │   ├── models.py                   # Dataclasses & YAML loaders
-│   ├── fetch.py                    # Kéo RSS/Atom, fallback GNews, delay 0.7s chống 429
+│   ├── fetch.py                    # Kéo RSS/Atom (strip BOM/whitespace), fallback GNews, delay chống 429, og:image/snippet cho bài đại diện trực tiếp không paywall
 │   ├── clean.py                    # Chuẩn hóa URL/title, Hard Gate phạm vi, anti-rehash
 │   ├── cluster.py                  # gemini-embedding-001 (pacer 90 item/phút) + TF-IDF fallback
 │   ├── score.py                    # gemini-3.5-flash-lite batch-8 + active storylines + retry 503/JSON
@@ -77,13 +77,13 @@ fin-news-aggregator/
 
 - **Trạng thái:** **Hoàn thành Giai đoạn 1 (Spike)** và **Giai đoạn 2 (MVP Website chạy local, sẵn sàng deploy 0đ)**.
 - **Kiểm chứng mới nhất:**
-  - Python unit tests: **34/34 pass**.
-  - Next.js production build (`npm.cmd run build`): **Pass (0 lỗi TS/lint)**.
-  - Live runtime probe: `/`, `/storylines`, `/storylines/us-china-trade-truce`, `/admin` trả `200`; `/api/admin/merge` chưa đăng nhập trả `401`; `/api/admin/login` cấp cookie `finbrief_admin_session`.
-  - Dữ liệu thật đã nạp sẵn vào `data/finnews.db` (từ đợt Spike Gemini 72h: 10 tin `Daily Feed`, 7 `Watchlist`, 33 `Timeline Only`, 7 `Perspective`).
+  - Python unit tests: **44/44 pass** (kể cả XML preamble strip, `og:image`/`meta description` extraction & `enrich_cluster_primaries`).
+  - Next.js production build (`npm.cmd run build`): **Pass (0 lỗi TS/lint)**, route `/` First Load JS `113 kB`.
+  - Live runtime probe (2026-12-25): `baochinhphu` (`200`, 50 bài, `gnews=False`), `yahoo_finance` (`200`, 18 bài, `gnews=False`), `baodautu` (`200`, 25 bài qua GNews trực tiếp), `saigontimes` (`empty`, 0 lỗi `dead`); `enrich_cluster_primaries` lấy đủ `og:image` + snippet **2/2** bài mẫu Báo Chính phủ.
+  - Dữ liệu hiện có trong `data/finnews.db`: `2026-12-24-morning` (`published`, 7 `daily_feed` đã duyệt) và `2026-12-25-morning` (`draft`, 65 cụm chờ duyệt tại `/admin`).
 
 ```powershell
-# Chạy web local (mở http://localhost:3000, /storylines, /admin — pass mặc định: admin123)
+# Chạy web local (mở http://127.0.0.1:3000, /storylines, /admin — cần web/.env.local đặt ADMIN_PASSWORD)
 cd "e:\Antigravity\Linh tinh\fin-news-aggregator\web"
 npm.cmd run dev
 
@@ -97,7 +97,7 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
 ## 5. Điểm tồn đọng / Gợi ý phiên tiếp theo
 
 - **Bảo mật:** Nên xoay/tạo lại `GEMINI_API_KEY` mới trên Google AI Studio (vì key cũ từng xuất hiện trong comment file `.env`).
-- **Nguồn cần theo dõi:** `NHNN (SBV)` (thường ít tin trong cửa sổ 3 ngày) và `TBKTSG (Saigon Times)` (RSS gốc lỗi XML).
+- **Nguồn cần theo dõi:** `NHNN (SBV)` (ít tin dịp lễ 24–25/12). `baodautu` (các URL `.rss` trả XML rỗng 1.235 byte) và `saigontimes` (`/feed/` trả HTML có script kiểm tra bot; `kinhtesaigon.vn` lỗi self-signed SSL) đã chuyển sang GNews RSS trực tiếp để giữ sạch log sức khỏe nguồn (không bypass chống bot).
 - **Cần kiểm chứng thực tế trên đợt ingest mới:** Kiểm tra ngưỡng `cluster_cosine_threshold_embed: 0.74` mới hạ xem đã gộp gọn các bài cùng sự kiện (kiểu 4 bài PCE Mỹ) và ghép chéo EN ↔ VI tốt hơn chưa.
 - **Deploy public (khi sẵn sàng):** Tạo Supabase free → chạy `db/schema.postgres.sql` → nạp Secrets vào GitHub Actions → deploy `web/` lên Vercel.
 
@@ -136,6 +136,10 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - **Lưới báo giấy phẳng `1180px`:** Ảnh **góc vuông `0px`**, bỏ toàn bộ thẻ card bo tròn nổi ở Sidebar, ngăn cột trái/phải bằng vạch kẻ dọc `1px`.
   - **Cột trái:** Hero ảnh trên + tiêu đề đậm chặt vừa above-the-fold → **Lưới 2 cột** chỉ chứa bài có ảnh (thẳng hàng 100%) → **Điểm tin nhanh** text-only bên dưới cho bài chưa có ảnh.
   - **Cột phải (hết lặp lại cột trái):** **`MỚI NHẤT`** kiểu Bloomberg `Latest` (mốc giờ **đỏ** `tabular-nums` + chỉ tiêu đề 2–3 dòng lấy cả `daily_feed`, `perspective`, `timeline_only`), **`CẦN THEO DÕI TIẾP`** đánh số `01–05`, **`CHỦ ĐỀ ĐANG NÓNG`** 1 dòng + số sự kiện.
+- **Tinh chỉnh UI & sửa nền nguồn RSS / tự trích ảnh (`og:image`):**
+  - **UI polish (`web/`):** Cân hàng lưới ảnh 2 cột (khi lẻ thẻ ảnh, thẻ cuối mở rộng ngang `sm:col-span-2` ảnh trái – chữ phải); `object-top` chống cắt đỉnh đầu ảnh chân dung; `fetchPriority="high"` + bỏ `loading="lazy"` cho ảnh Hero LCP (và `overflow-clip` thay `overflow-hidden`); viền đáy dark mode `#1E2430` dưới `#0B0D12` masthead; mở lại link **`Chủ đề`** trên mobile (`<sm`) và tăng vùng bấm `EN`/`VI` lên `44×44px`.
+  - **Sửa lỗi hydration React `#418`:** Truyền `serverNowMs` từ Server Component `page.tsx` xuống `NewsBriefClient` (thay vì gọi `Date.now()` khi render) và thêm `suppressHydrationWarning` cho `<meta name="color-scheme">` do script chống chớp sáng cập nhật trước hydrate.
+  - **Pipeline `src/fetch.py` + `src/ingest.py` + `config/sources.yaml` (TDD, 44/44 test pass):** Tự strip BOM/khoảng trắng đầu XML trước `feedparser.parse`; thêm `extract_page_metadata()` + `enrich_cluster_primaries()` chỉ kéo `og:image` & `meta description` cho **bài đại diện trực tiếp không paywall** (bỏ qua GNews & paywall); chuyển `baochinhphu` → `https://baochinhphu.vn/kinh-te.rss` (200, 50 bài, `gnews=False`), `yahoo_finance` → `https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,^IXIC,CL=F,GC=F&region=US&lang=en-US` (200, 18 bài, `gnews=False`), `baodautu` & `saigontimes` → GNews RSS trực tiếp.
 
 ---
 

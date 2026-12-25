@@ -111,7 +111,10 @@ export function Masthead({
   return (
     <header className="w-full sticky top-0 z-40">
       {/* Tier 1: Authoritative Jet-Black Masthead (Bloomberg-inspired) */}
-      <div className="w-full" style={{ background: "#0B0D12", color: "#FFFFFF" }}>
+      <div
+        className="w-full border-b"
+        style={{ background: "#0B0D12", color: "#FFFFFF", borderColor: "var(--masthead-border)" }}
+      >
         <div className="max-w-[1180px] mx-auto px-4 sm:px-6 h-[56px] flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-3 min-w-0">
             <Link
@@ -135,7 +138,7 @@ export function Masthead({
                 type="button"
                 onClick={() => onLangChange("en")}
                 aria-pressed={lang === "en"}
-                className="min-h-[44px] min-w-[40px] px-2 cursor-pointer transition-colors"
+                className="min-h-[44px] min-w-[44px] px-2 cursor-pointer transition-colors"
                 style={{
                   color: lang === "en" ? "#FFFFFF" : "#8B94A6",
                   fontWeight: lang === "en" ? 700 : 400,
@@ -148,7 +151,7 @@ export function Masthead({
                 type="button"
                 onClick={() => onLangChange("vi")}
                 aria-pressed={lang === "vi"}
-                className="min-h-[44px] min-w-[40px] px-2 cursor-pointer transition-colors"
+                className="min-h-[44px] min-w-[44px] px-2 cursor-pointer transition-colors"
                 style={{
                   color: lang === "vi" ? "#FFFFFF" : "#8B94A6",
                   fontWeight: lang === "vi" ? 700 : 400,
@@ -192,11 +195,11 @@ export function Masthead({
         className="w-full border-b"
         style={{ background: "var(--bg)", borderColor: "var(--line)" }}
       >
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
           {showCategoryStrip && onSelectCategory ? (
             <nav
               aria-label={lang === "vi" ? "Chuyên mục" : "Categories"}
-              className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0"
+              className="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0"
             >
               {CATEGORIES.map((cat) => {
                 const active = selectedCategory === cat.id;
@@ -261,7 +264,7 @@ export function Masthead({
           {showCategoryStrip ? (
             <Link
               href="/storylines"
-              className="shrink-0 hidden sm:inline-flex items-center min-h-[44px] pl-4 border-l text-[13px] font-semibold hover:underline"
+              className="shrink-0 inline-flex items-center min-h-[44px] pl-3 sm:pl-4 border-l text-[13px] font-semibold whitespace-nowrap hover:underline"
               style={{ borderColor: "var(--line)", color: "var(--ink)" }}
             >
               {lang === "vi" ? "Chủ đề" : "Topics"}
