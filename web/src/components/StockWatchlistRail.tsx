@@ -2,31 +2,44 @@
 
 import { useState, type FormEvent } from "react";
 import { RefreshCw, X } from "lucide-react";
-import { MAX_WATCHLIST_SYMBOLS, type StockQuote } from "@/lib/market";
+import { DEFAULT_WATCHLIST, MAX_WATCHLIST_SYMBOLS, type MarketIndexQuote, type StockQuote } from "@/lib/market";
 
 export function StockWatchlistRail({
   symbols,
   stocks,
+  vnIndex,
+  hnxIndex,
   loading,
   error,
   lang,
   onAddSymbol,
   onRemoveSymbol,
+  onResetWatchlist,
   onRefresh,
 }: {
   symbols: string[];
   stocks: StockQuote[];
+  vnIndex: MarketIndexQuote | null;
+  hnxIndex: MarketIndexQuote | null;
   loading: boolean;
   error: string;
   lang: "vi" | "en";
   onAddSymbol: (sym: string) => Promise<void>;
   onRemoveSymbol: (sym: string) => void;
+  onResetWatchlist: () => void;
   onRefresh: () => void;
 }) {
   const [input, setInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const bySym = new Map(stocks.map((s) => [s.symbol, s]));
+  const isCustomList =
+    symbols.length !== DEFAULT_WATCHLIST.length ||
+    symbols.some((s, i) => s !== DEFAULT_WATCHLIST[i]);
+  const breadthTotal = vnIndex
+    ? vnIndex.advances + vnIndex.declines + vnIndex.noChange
+    : 0;
+  const liquidityBil = vnIndex && vnIndex.valueVnd > 0 ? vnIndex.valueVnd / 1e9 : 0;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -67,6 +80,58 @@ export function StockWatchlistRail({
           <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
         </button>
       </div>
+
+      {/* HOSE Market Breadth, Liquidity & HNX quick cue (zero extra API calls) */}
+      {breadthTotal > 0 ? (
+        <div
+          className="pb-3 mb-2 border-b text-[11.5px] tabular-nums"
+          style={{ borderColor: "var(--line)" }}
+        >
+          <div className="flex items-center justify-between gap-2 mb-1.5" style={{ color: "var(--muted)" }}>
+            <span>
+              <strong style={{ color: "var(--positive)" }}>▲ {vnIndex!.advances}</strong>
+              {" · "}
+              <span>{vnIndex!.noChange}</span>
+              {" · "}
+              <strong style={{ color: "var(--negative)" }}>▼ {vnIndex!.declines}</strong>
+            </span>
+            {liquidityBil > 0 ? (
+              <span>
+                {lang === "vi" ? "GTGD:" : "Val:"}{" "}
+                <strong style={{ color: "var(--ink)" }}>
+                  {Math.round(liquidityBil).toLocaleString("en-US")} {lang === "vi" ? "tỷ" : "B"}
+                </strong>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex h-1 w-full overflow-clip" style={{ background: "var(--surface)" }} aria-hidden="true">
+            <div style={{ width: `${(vnIndex!.advances / breadthTotal) * 100}%`, background: "var(--positive)" }} />
+            <div style={{ width: `${(vnIndex!.noChange / breadthTotal) * 100}%`, background: "var(--muted)" }} />
+            <div style={{ width: `${(vnIndex!.declines / breadthTotal) * 100}%`, background: "var(--negative)" }} />
+          </div>
+          {hnxIndex ? (
+            <div className="mt-1.5 flex items-center justify-between" style={{ color: "var(--muted)" }}>
+              <span>HNX-INDEX</span>
+              <span className="font-semibold" style={{ color: "var(--ink)" }}>
+                {hnxIndex.close.toFixed(2)}{" "}
+                <span
+                  style={{
+                    color:
+                      hnxIndex.change > 0
+                        ? "var(--positive)"
+                        : hnxIndex.change < 0
+                          ? "var(--negative)"
+                          : "var(--muted)",
+                  }}
+                >
+                  ({hnxIndex.change > 0 ? "+" : ""}
+                  {hnxIndex.pctChange.toFixed(2)}%)
+                </span>
+              </span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {symbols.length === 0 ? (
         <p className="text-[13px] py-3" style={{ color: "var(--muted)" }}>
@@ -158,9 +223,19 @@ export function StockWatchlistRail({
           {error}
         </p>
       ) : null}
-      <p className="mt-2 text-[11px]" style={{ color: "var(--muted)" }}>
-        {lang === "vi" ? "Nguồn: VPS (lưu trên trình duyệt)" : "Source: VPS (saved locally)"}
-      </p>
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11px]" style={{ color: "var(--muted)" }}>
+        <span>{lang === "vi" ? "Nguồn: VPS (lưu trên trình duyệt)" : "Source: VPS (saved locally)"}</span>
+        {isCustomList ? (
+          <button
+            type="button"
+            onClick={onResetWatchlist}
+            className="font-semibold hover:underline cursor-pointer"
+            style={{ color: "var(--accent)" }}
+          >
+            {lang === "vi" ? "Mặc định" : "Reset"}
+          </button>
+        ) : null}
+      </div>
     </section>
   );
 }

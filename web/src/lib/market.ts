@@ -9,6 +9,17 @@ export interface MarketIndexQuote {
   advances: number;
   declines: number;
   noChange: number;
+  valueVnd: number;
+}
+
+export interface MacroQuote {
+  symbol: string;
+  label: string;
+  price: number;
+  change: number;
+  pctChange: number;
+  decimals: number;
+  suffix?: string;
 }
 
 export interface StockQuote {
@@ -22,6 +33,7 @@ export interface StockQuote {
 
 export interface MarketPayload {
   indices: MarketIndexQuote[];
+  macro: MacroQuote[];
   stocks: StockQuote[];
   updatedAt: string | null;
   source: string;

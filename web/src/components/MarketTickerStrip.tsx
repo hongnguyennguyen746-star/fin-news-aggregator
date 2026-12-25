@@ -1,69 +1,110 @@
 "use client";
 
-import type { MarketIndexQuote } from "@/lib/market";
+import type { MacroQuote, MarketIndexQuote } from "@/lib/market";
 
 export function MarketTickerStrip({
   indices,
+  macro,
   updatedAt,
   loading,
   lang,
 }: {
   indices: MarketIndexQuote[];
+  macro: MacroQuote[];
   updatedAt: string | null;
   loading: boolean;
   lang: "vi" | "en";
 }) {
+  // Put VN-INDEX and VN30 on the top strip; HNX sits in the right-rail market summary.
+  const topIndices = indices.filter((i) => i.code === "VNINDEX" || i.code === "VN30");
+  const hasAny = topIndices.length > 0 || macro.length > 0;
+
   return (
     <div
       className="w-full border-b"
       style={{ background: "#12161F", borderColor: "#1E2430", color: "#E8ECF3" }}
-      aria-label={lang === "vi" ? "Chỉ số thị trường" : "Market indices"}
+      aria-label={lang === "vi" ? "Chỉ số thị trường và vĩ mô toàn cầu" : "Market and global macro indices"}
     >
-      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 min-h-[38px] flex items-center justify-between gap-4">
-        <div className="flex items-center gap-5 overflow-x-auto no-scrollbar py-1.5 min-w-0">
-          {indices.length === 0 ? (
-            <span className="text-[12px] text-[#9BA4B5] whitespace-nowrap">
+      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 min-h-[36px] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1.5 min-w-0">
+          {!hasAny ? (
+            <span className="text-[11.5px] text-[#9BA4B5] whitespace-nowrap">
               {loading
                 ? lang === "vi"
-                  ? "Đang tải VN-Index, VN30, HNX…"
-                  : "Loading VN-Index, VN30, HNX…"
+                  ? "Đang tải VN-Index, USD/VND, DXY, US 10Y, Brent, Gold…"
+                  : "Loading VN-Index, USD/VND, DXY, US 10Y, Brent, Gold…"
                 : lang === "vi"
                   ? "Dữ liệu chỉ số tạm thời chưa phản hồi."
                   : "Market indices temporarily unavailable."}
             </span>
           ) : (
-            indices.map((idx) => {
-              const up = idx.change > 0;
-              const down = idx.change < 0;
-              const tone = up ? "#4CC79A" : down ? "#FF8A80" : "#9BA4B5";
-              const arrow = up ? "▲" : down ? "▼" : "—";
-              const sign = up ? "+" : "";
-              return (
-                <div
-                  key={idx.code}
-                  className="shrink-0 flex items-baseline gap-2 text-[12px] whitespace-nowrap tabular-nums"
-                >
-                  <span className="font-bold tracking-[0.03em] text-white">{idx.label}</span>
-                  <span className="font-semibold text-[#E8ECF3]">
-                    {idx.close.toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
-                  <span className="font-semibold" style={{ color: tone }}>
-                    {arrow} {sign}
-                    {idx.change.toFixed(2)} ({sign}
-                    {idx.pctChange.toFixed(2)}%)
-                  </span>
-                </div>
-              );
-            })
+            <>
+              {topIndices.map((idx) => {
+                const up = idx.change > 0;
+                const down = idx.change < 0;
+                const tone = up ? "#4CC79A" : down ? "#FF8A80" : "#9BA4B5";
+                const arrow = up ? "▲" : down ? "▼" : "—";
+                const sign = up ? "+" : "";
+                return (
+                  <div
+                    key={idx.code}
+                    className="shrink-0 flex items-baseline gap-1 text-[11px] whitespace-nowrap tabular-nums"
+                    title={`${idx.label}: ${sign}${idx.change.toFixed(2)} (${sign}${idx.pctChange.toFixed(2)}%)`}
+                  >
+                    <span className="font-bold tracking-[0.02em] text-white">{idx.label}</span>
+                    <span className="font-semibold text-[#E8ECF3]">
+                      {idx.close.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
+                    <span className="font-semibold" style={{ color: tone }}>
+                      {arrow}
+                      {Math.abs(idx.pctChange).toFixed(2)}%
+                    </span>
+                  </div>
+                );
+              })}
+
+              {topIndices.length > 0 && macro.length > 0 ? (
+                <span aria-hidden="true" className="shrink-0 h-3 w-px bg-[#2D3340]" />
+              ) : null}
+
+              {macro.map((m) => {
+                const up = m.pctChange > 0.004;
+                const down = m.pctChange < -0.004;
+                const tone = up ? "#4CC79A" : down ? "#FF8A80" : "#9BA4B5";
+                const arrow = up ? "▲" : down ? "▼" : "—";
+                const sign = up ? "+" : "";
+                const formatted = m.price.toLocaleString("en-US", {
+                  minimumFractionDigits: m.decimals,
+                  maximumFractionDigits: m.decimals,
+                });
+                return (
+                  <div
+                    key={m.symbol}
+                    className="shrink-0 flex items-baseline gap-1 text-[11px] whitespace-nowrap tabular-nums"
+                    title={`${m.label}: ${formatted}${m.suffix || ""} (${sign}${m.pctChange.toFixed(2)}%)`}
+                  >
+                    <span className="font-bold tracking-[0.02em] text-[#C5CCD9]">{m.label}</span>
+                    <span className="font-semibold text-[#E8ECF3]">
+                      {formatted}
+                      {m.suffix || ""}
+                    </span>
+                    <span className="font-semibold" style={{ color: tone }}>
+                      {arrow}
+                      {Math.abs(m.pctChange).toFixed(2)}%
+                    </span>
+                  </div>
+                );
+              })}
+            </>
           )}
         </div>
 
         {updatedAt ? (
-          <span className="hidden sm:inline shrink-0 text-[11px] text-[#9BA4B5] tabular-nums whitespace-nowrap">
-            {updatedAt} · VNDirect
+          <span className="hidden xl:inline shrink-0 text-[11px] text-[#9BA4B5] tabular-nums whitespace-nowrap">
+            {updatedAt.slice(-5)}
           </span>
         ) : null}
       </div>

@@ -258,6 +258,7 @@ export function NewsBriefClient({
 
       <MarketTickerStrip
         indices={marketData?.indices || []}
+        macro={marketData?.macro || []}
         updatedAt={marketData?.updatedAt || null}
         loading={marketLoading}
         lang={lang}
@@ -570,15 +571,21 @@ export function NewsBriefClient({
             </section>
           ) : null}
 
-          {/* 2. CỔ PHIẾU THEO DÕI (Live VPS quotes + editable local watchlist) */}
+          {/* 2. CỔ PHIẾU THEO DÕI (HOSE breadth + live VPS quotes + editable local watchlist) */}
           <StockWatchlistRail
             symbols={watchlist}
             stocks={marketData?.stocks || []}
+            vnIndex={marketData?.indices.find((i) => i.code === "VNINDEX") || null}
+            hnxIndex={marketData?.indices.find((i) => i.code === "HNX") || null}
             loading={marketLoading}
             error={watchlistError}
             lang={lang}
             onAddSymbol={handleAddSymbol}
             onRemoveSymbol={handleRemoveSymbol}
+            onResetWatchlist={() => {
+              setWatchlistError("");
+              persistWatchlist([...DEFAULT_WATCHLIST]);
+            }}
             onRefresh={() => void loadMarket(watchlist)}
           />
 
@@ -664,6 +671,28 @@ export function NewsBriefClient({
       </main>
 
       <VideoSection data={videosData} loading={videosLoading} lang={lang} />
+
+      <footer
+        className="w-full border-t"
+        style={{ borderColor: "var(--line)", color: "var(--muted)" }}
+      >
+        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+          <span>
+            <strong style={{ color: "var(--ink)" }}>FinBrief</strong> —{" "}
+            {lang === "vi"
+              ? "Phân tích vĩ mô Việt Nam & kênh truyền dẫn quốc tế"
+              : "Vietnam macro briefing & global transmission"}
+          </span>
+          <div className="flex items-center gap-4">
+            <Link href="/storylines" className="hover:underline" style={{ color: "var(--ink)" }}>
+              {lang === "vi" ? "Chủ đề" : "Topics"}
+            </Link>
+            <a href="/feed.xml" className="hover:underline" style={{ color: "var(--accent)" }}>
+              RSS
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

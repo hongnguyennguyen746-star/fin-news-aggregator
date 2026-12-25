@@ -98,13 +98,24 @@ export function Masthead({
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
-    if (!searchOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSearchOpen(false);
+      if (e.key === "Escape" && searchOpen) {
+        setSearchOpen(false);
+        return;
+      }
+      if (e.key === "/" && onSearchChange && !searchOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const el = e.target as HTMLElement | null;
+        const tag = el?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) {
+          return;
+        }
+        e.preventDefault();
+        window.requestAnimationFrame(() => setSearchOpen(true));
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen]);
+  }, [searchOpen, onSearchChange]);
 
   const showCategoryStrip = activeNav === "brief" && Boolean(onSelectCategory);
 

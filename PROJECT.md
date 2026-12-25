@@ -66,9 +66,10 @@ fin-news-aggregator/
 │   ├── src/lib/auth.ts             # Khóa /admin bằng ADMIN_PASSWORD + cookie HMAC-SHA256
 │   ├── src/lib/market.ts           # Kiểu dữ liệu, sanitize mã & DEFAULT_WATCHLIST (VCB,FPT,HPG,TCB,MWG)
 │   ├── src/app/page.tsx            # Trang chủ Editorial Brief + Ticker + Watchlist + Video nổi bật
+│   ├── src/app/feed.xml/           # RSS 2.0 feed công khai (các tin daily_feed đã duyệt)
 │   ├── src/app/storylines/         # Danh sách Storylines & /storylines/[slug] Timeline
 │   ├── src/app/admin/              # Hàng đợi duyệt 5 phút (Approve/Hide/Promote/Merge/Edit/Publish)
-│   ├── src/app/api/market/         # API chỉ số (VNDirect) & giá cổ phiếu (VPS), cache 2–3 phút
+│   ├── src/app/api/market/         # API chỉ số (VNDirect), vĩ mô toàn cầu (Yahoo v8) & cổ phiếu (VPS), cache 2–5 phút
 │   ├── src/app/api/videos/         # API Video VTV24 / TCBS / CNBC TV (YOUTUBE_API_KEY + RSS fallback)
 │   └── src/app/api/admin/          # API routes bảo vệ bởi cookie admin
 └── .github/workflows/ingest.yml    # Cron 3 đợt/ngày (07:30, 12:15, 18:30 giờ VN)
@@ -149,6 +150,10 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - **API mới:** `/api/market` (cache 2–3 phút, sanitize mã) & `/api/videos` (VTV24 lọc `"Tài chính Kinh doanh"` / vĩ mô, TCBS `@TechcomSecurities`, CNBC TV `@CNBCtelevision`; ưu tiên YouTube Data API v3 khi có `YOUTUBE_API_KEY`, fallback RSS cache riêng từng kênh 30p + stale fallback 24h + retry 500ms).
   - **UI mới (`MarketTickerStrip`, `StockWatchlistRail`, `VideoSection`):** Thanh Ticker `#12161F` sát dưới category strip; bảng **`CỔ PHIẾU THEO DÕI`** mặc định `VCB, FPT, HPG, TCB, MWG` cho phép tự thêm/bỏ mã kiểm tra live qua VPS và lưu `localStorage`; mục **`VIDEO NỔI BẬT`** full-width 4 cột (`aspect-[16/9]`, mở YouTube tab mới, có link kênh trực tiếp khi RSS `503`).
   - **Kiểm chứng:** `next build` pass (`/` First Load JS `117 kB`, 0 lỗi TS/lint); `/api/market` live (`VN-INDEX 1,575.22 +0.26%`, `TCB 18.25 -2.67%`); Visual & interactive QA pass (`ZZZZ` báo lỗi, `SSI` thêm + giữ sau reload + xóa, Dark mode, Mobile `375×812` không tràn ngang, `0` console errors). Ghi nhận YouTube `feeds/videos.xml` đang chập chờn `503` (1579 byte) → cần `YOUTUBE_API_KEY` free để ổn định 100%.
+- **Nâng cấp tiện ích 0đ bổ sung:**
+  - **Vĩ mô toàn cầu trên Ticker (`#12161F`):** kéo thêm **`USD/VND`**, **`DXY`**, **`US 10Y`**, **`BRENT`**, **`GOLD`** từ Yahoo Finance v8 chart API (miễn phí, không cần key, cache 5 phút, tự tính `prevClose` đúng 1 phiên từ mảng `closes`); nén nhãn `▲/▼%` gọn để đủ 7 chỉ số trên 1 dòng desktop `1280px`.
+  - **Độ rộng & Thanh khoản HOSE + `HNX-INDEX`:** tái sử dụng dữ liệu VNDirect sẵn có (0 request phụ) để hiện thanh 3 màu `▲/·/▼`, `GTGD` (tỷ đồng) và dòng `HNX-INDEX` ngay trên danh sách cổ phiếu theo dõi; thêm nút **`Mặc định`** khôi phục watchlist.
+  - **Phím tắt `/` & RSS `/feed.xml`:** nhấn `/` (hoãn `requestAnimationFrame` để không chèn ký tự `/` vào ô nhập) mở ngay thanh tìm kiếm, `Escape` đóng; bổ sung endpoint **RSS 2.0 `/feed.xml`** (`alternates.types` + link `RSS` ở footer tối giản) để theo dõi FinBrief bằng Feedly/Inoreader/bot.
 
 ---
 

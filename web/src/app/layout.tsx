@@ -13,6 +13,11 @@ export const metadata: Metadata = {
   title: "FinBrief — Phân tích vĩ mô Việt Nam",
   description:
     "Bản tin phân tích giúp bạn hiểu tin vĩ mô Việt Nam có nghĩa là gì: tăng trưởng, lạm phát, lãi suất, tỷ giá và dòng vốn lớn.",
+  alternates: {
+    types: {
+      "application/rss+xml": "/feed.xml",
+    },
+  },
 };
 
 const COLOR_SCHEME_INIT = `try{var m=document.querySelector('meta[name="color-scheme"]');if(m){var v=localStorage.getItem('finbrief_scheme');m.content=(v==='light'||v==='dark')?v:'light dark';}}catch(e){}`;
