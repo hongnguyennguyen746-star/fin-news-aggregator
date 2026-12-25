@@ -44,10 +44,10 @@ export function NewsDetailClient({
     !isTitleOnly && (transmission.length > 0 || winners.length > 0 || losers.length > 0);
 
   return (
-    <div className="max-w-[720px] mx-auto px-4 sm:px-5 py-6 sm:py-10">
+    <div className="min-h-screen">
       <Masthead activeNav="brief" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} />
-
-      <main id="main-content">
+      <div className="max-w-[740px] mx-auto px-4 sm:px-6 py-8">
+        <main id="main-content">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 min-h-[44px] text-[14px] font-medium mb-4 hover:underline"
@@ -84,11 +84,11 @@ export function NewsDetailClient({
           </p>
 
           {item.primary_image_url ? (
-            <div className="mb-6 overflow-hidden rounded-[6px]">
+            <div className="mb-6 overflow-hidden">
               <NewsThumbnail
                 src={item.primary_image_url}
                 alt={title}
-                className="w-full max-h-[360px] object-cover block"
+                className="w-full max-h-[400px] object-cover block"
               />
             </div>
           ) : null}
@@ -224,6 +224,7 @@ export function NewsDetailClient({
           </section>
         </article>
       </main>
+      </div>
     </div>
   );
 }

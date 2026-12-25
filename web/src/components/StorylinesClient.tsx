@@ -8,10 +8,10 @@ export function StorylinesClient({ storylines }: { storylines: StorylineSummary[
   const { lang, updateLang, toggleTheme } = useLangAndTheme();
 
   return (
-    <div className="max-w-[720px] mx-auto px-4 sm:px-5 py-6 sm:py-10">
+    <div className="min-h-screen">
       <Masthead activeNav="storylines" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} />
-
-      <main id="main-content">
+      <div className="max-w-[780px] mx-auto px-4 sm:px-6 py-8">
+        <main id="main-content">
         <div className="mb-6">
           <h1 className="text-[28px] leading-[1.3] font-bold mb-1.5">
             {lang === "vi" ? "Chủ đề vĩ mô đang theo dõi" : "Tracked Macro Topics"}
@@ -50,7 +50,8 @@ export function StorylinesClient({ storylines }: { storylines: StorylineSummary[
             ))}
           </ul>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

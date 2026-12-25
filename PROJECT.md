@@ -131,6 +131,11 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - Lọc tăng dần: `113 trong phạm vi` (tự bỏ qua 23 bài đã lưu hôm qua) → **`90 bài mới`** → **`65 cụm`** (`100% gemini_embed`, **`59/65` chấm bằng Gemini**, `title_only_violations = 0`).
   - Thumbnail RSS tự động hoạt động: **`28/90 bài`** & **`20/65 cụm`** (4/4 cụm có snippet ở top đều có ảnh tự động).
   - Kết quả nháp chờ duyệt tại `/admin`: `daily_feed: 1` (*Hơn 10 triệu tỷ đồng tiền gửi của dân và thông điệp của Thủ tướng*, `72.2đ`, 2 nguồn), `watchlist: 1` (*Hàng hóa, dịch vụ trở lại thuế VAT 10% đầu 2027*, `78.0đ`), `timeline_only: 2`, `perspective: 1` (3 nguồn T0 Báo Chính phủ; lưu ý có 1 ký tự lỗi typo `"tạo基"` có thể sửa nhanh trong `/admin`).
+- **Nâng cấp UI kiểu Bloomberg tinh gọn (đối chiếu trực tiếp `bloomberg.com`):**
+  - **Masthead 2 tầng dính liền:** Tầng 1 đen tuyền `#0B0D12` (`FinBrief`, `EN | VI`, **icon kính lúp Search** mở thanh tìm kiếm khi bấm — bỏ ô tìm kiếm dài cố định trên đầu feed, nút đổi sáng/tối); Tầng 2 thanh **6 chuyên mục** dính sát ngay dưới + link `Chủ đề` bên phải.
+  - **Lưới báo giấy phẳng `1180px`:** Ảnh **góc vuông `0px`**, bỏ toàn bộ thẻ card bo tròn nổi ở Sidebar, ngăn cột trái/phải bằng vạch kẻ dọc `1px`.
+  - **Cột trái:** Hero ảnh trên + tiêu đề đậm chặt vừa above-the-fold → **Lưới 2 cột** chỉ chứa bài có ảnh (thẳng hàng 100%) → **Điểm tin nhanh** text-only bên dưới cho bài chưa có ảnh.
+  - **Cột phải (hết lặp lại cột trái):** **`MỚI NHẤT`** kiểu Bloomberg `Latest` (mốc giờ **đỏ** `tabular-nums` + chỉ tiêu đề 2–3 dòng lấy cả `daily_feed`, `perspective`, `timeline_only`), **`CẦN THEO DÕI TIẾP`** đánh số `01–05`, **`CHỦ ĐỀ ĐANG NÓNG`** 1 dòng + số sự kiện.
 
 ---
 

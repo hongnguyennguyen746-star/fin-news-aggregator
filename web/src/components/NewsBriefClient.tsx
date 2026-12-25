@@ -3,24 +3,32 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ClusterRecord, StorylineSummary } from "@/lib/db";
-import { CATEGORIES, resolveCategory, type CategoryId } from "@/lib/categories";
+import { resolveCategory, type CategoryId } from "@/lib/categories";
 import { NewsThumbnail } from "./NewsThumbnail";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
+
+function formatCompactAge(iso: string | null, lang: "vi" | "en"): string {
+  if (!iso) return "";
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return iso.slice(5, 10);
+  const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 60) return lang === "vi" ? `${diffMin}p` : `${diffMin}m`;
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 48) return lang === "vi" ? `${diffH}g` : `${diffH}h`;
+  const diffD = Math.floor(diffH / 24);
+  return lang === "vi" ? `${diffD}n` : `${diffD}d`;
+}
 
 function formatRelativeTime(iso: string | null, lang: "vi" | "en"): string {
   if (!iso) return "";
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return iso.slice(0, 10);
-  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
-  if (diffMin < 60) {
-    return lang === "vi" ? `${diffMin} phút trước` : `${diffMin}m ago`;
-  }
+  const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 60) return lang === "vi" ? `${diffMin} phút trước` : `${diffMin} min ago`;
   const diffH = Math.floor(diffMin / 60);
-  if (diffH < 48) {
-    return lang === "vi" ? `${diffH} giờ trước` : `${diffH}h ago`;
-  }
+  if (diffH < 48) return lang === "vi" ? `${diffH} giờ trước` : `${diffH} hr ago`;
   const diffD = Math.floor(diffH / 24);
-  return lang === "vi" ? `${diffD} ngày trước` : `${diffD}d ago`;
+  return lang === "vi" ? `${diffD} ngày trước` : `${diffD} d ago`;
 }
 
 export function NewsBriefClient({
@@ -41,7 +49,7 @@ export function NewsBriefClient({
     [clusters]
   );
 
-  const visible = useMemo(() => {
+  const visibleDaily = useMemo(() => {
     const q = query.trim().toLowerCase();
     return dailyClusters.filter((c) => {
       const cat = resolveCategory(c.storyline_slug, c.title_vi || c.title_en);
@@ -64,20 +72,28 @@ export function NewsBriefClient({
     });
   }, [dailyClusters, query, selectedCategory, storylineLabels]);
 
-  // Executive 60-second pulse synthesized strictly from real approved stories' so_what (zero invented facts).
-  const macroPulse = useMemo(() => {
-    return dailyClusters
-      .filter((c) => c.evidence_level !== "title_only")
-      .map((c) => {
-        const text = lang === "vi" ? c.so_what_vi || c.vn_implication_vi : c.so_what_en || c.vn_implication_en;
-        const cat = resolveCategory(c.storyline_slug, c.title_vi || c.title_en);
-        return { id: c.id, text, catLabel: lang === "vi" ? cat.vi : cat.en };
-      })
-      .filter((x) => Boolean(x.text))
-      .slice(0, 4);
-  }, [dailyClusters, lang]);
+  // Keep Hero on default unfiltered view; pick first photo story so the anchor always looks sharp.
+  const showHero = selectedCategory === "all" && !query.trim() && visibleDaily.length > 0;
+  const heroItem = showHero
+    ? visibleDaily.find((c) => Boolean(c.primary_image_url)) || visibleDaily[0]
+    : null;
+  const remaining = heroItem ? visibleDaily.filter((c) => c.id !== heroItem.id) : visibleDaily;
 
-  // Aggregated "Watch next" checklist from today's stories.
+  // Split remaining into evenly aligned photo grid vs text-only hairline briefs.
+  const photoStories = remaining.filter((c) => Boolean(c.primary_image_url));
+  const textOnlyStories = remaining.filter((c) => !c.primary_image_url);
+
+  // Bloomberg-style "Latest" rail: compact timestamp + headline ONLY (zero duplicated prose).
+  const latestRail = useMemo(() => {
+    const sorted = [...clusters].sort((a, b) => {
+      const ta = a.published_at ? Date.parse(a.published_at) : 0;
+      const tb = b.published_at ? Date.parse(b.published_at) : 0;
+      return tb - ta;
+    });
+    return sorted.slice(0, 8);
+  }, [clusters]);
+
+  // Concise numbered "Watch next" cues aggregated from daily stories.
   const watchNextItems = useMemo(() => {
     const seen = new Set<string>();
     const out: { id: string; text: string }[] = [];
@@ -95,114 +111,167 @@ export function NewsBriefClient({
     return out;
   }, [dailyClusters, lang]);
 
-  const showHero = selectedCategory === "all" && !query.trim() && visible.length > 0;
-  const heroItem = showHero ? visible[0] : null;
-  const listItems = showHero ? visible.slice(1) : visible;
-
   return (
-    <div className="min-h-screen">
-      {/* Full-width Category Taskbar */}
-      <nav
-        aria-label={lang === "vi" ? "Chuyên mục" : "Categories"}
-        className="w-full border-b"
-        style={{ background: "var(--surface)", borderColor: "var(--line)" }}
+    <div className="min-h-screen" style={{ background: "var(--bg)" }}>
+      <Masthead
+        activeNav="brief"
+        lang={lang}
+        onLangChange={updateLang}
+        onToggleTheme={toggleTheme}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        searchQuery={query}
+        onSearchChange={setQuery}
+      />
+
+      <main
+        id="main-content"
+        className="max-w-[1180px] mx-auto px-4 sm:px-6 pt-7 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-y-10 lg:gap-y-0 items-start"
       >
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto no-scrollbar">
-          {CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                aria-pressed={active}
-                className="shrink-0 min-h-[44px] px-3.5 text-[13px] tracking-wide uppercase whitespace-nowrap border-b-2 cursor-pointer transition-colors"
-                style={{
-                  color: active ? "var(--accent)" : "var(--muted)",
-                  borderColor: active ? "var(--accent)" : "transparent",
-                  fontWeight: active ? 700 : 500,
-                }}
-              >
-                {lang === "vi" ? cat.vi : cat.en}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+        <h1 className="sr-only">
+          {lang === "vi" ? "Bản tin vĩ mô Việt Nam" : "Vietnam Macro Briefing"}
+        </h1>
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <Masthead activeNav="brief" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} />
-
-        <main id="main-content" className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* LEFT COLUMN (67%): Main News Stream */}
-          <div className="lg:col-span-8 min-w-0">
-            <div className="mb-6">
-              <label htmlFor="brief-search" className="sr-only">
-                {lang === "vi" ? "Tìm kiếm bản tin" : "Search briefing"}
-              </label>
-              <input
-                id="brief-search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={
-                  lang === "vi"
-                    ? "Tìm tiêu đề, chuyên mục, nguồn tin…"
-                    : "Search headline, category, or source…"
-                }
-                className="w-full min-h-[44px] px-3.5 text-[15px] rounded-md border"
-                style={{
-                  borderColor: "var(--line)",
-                  background: "var(--surface)",
-                  color: "var(--ink)",
-                }}
-              />
+        {/* LEFT MAIN COLUMN (Bloomberg-style flat open editorial grid) */}
+        <div
+          className="lg:col-span-8 lg:pr-8 lg:border-r min-w-0"
+          style={{ borderColor: "var(--line)" }}
+        >
+          {visibleDaily.length === 0 ? (
+            <div
+              className="py-16 border-t text-[15px]"
+              style={{ borderColor: "var(--line)", color: "var(--muted)" }}
+            >
+              {lang === "vi"
+                ? "Chưa có tin nào khớp chuyên mục hoặc từ khóa hiện tại."
+                : "No stories match the current category or search."}
             </div>
+          ) : null}
 
-            <h1 className="sr-only">
-              {lang === "vi" ? "Bản tin vĩ mô Việt Nam" : "Vietnam Macro Briefing"}
-            </h1>
+          {/* Hero Lead Story (image on top, sharp 0px corners, above the fold) */}
+          {heroItem ? (() => {
+            const title = lang === "vi" ? heroItem.title_vi : heroItem.title_en;
+            const cat = resolveCategory(heroItem.storyline_slug, heroItem.title_vi || heroItem.title_en);
+            const isTitleOnly = heroItem.evidence_level === "title_only";
+            const soWhat = isTitleOnly
+              ? lang === "vi"
+                ? "Chưa đủ dữ kiện"
+                : "Insufficient evidence"
+              : lang === "vi"
+                ? heroItem.so_what_vi || heroItem.vn_implication_vi
+                : heroItem.so_what_en || heroItem.vn_implication_en;
+            const rel = formatRelativeTime(heroItem.published_at, lang);
 
-            {/* Featured Hero Story */}
-            {heroItem ? (() => {
-              const title = lang === "vi" ? heroItem.title_vi : heroItem.title_en;
-              const cat = resolveCategory(heroItem.storyline_slug, heroItem.title_vi || heroItem.title_en);
-              const isTitleOnly = heroItem.evidence_level === "title_only";
-              const soWhat = isTitleOnly
-                ? lang === "vi"
-                  ? "Chưa đủ dữ kiện"
-                  : "Insufficient evidence (headline only)"
-                : lang === "vi"
-                  ? heroItem.so_what_vi || heroItem.vn_implication_vi
-                  : heroItem.so_what_en || heroItem.vn_implication_en;
-              const relTime = formatRelativeTime(heroItem.published_at, lang);
+            return (
+              <article
+                className="pb-7 mb-7 border-b"
+                style={{ borderColor: "var(--line)" }}
+              >
+                {heroItem.primary_image_url ? (
+                  <Link
+                    href={`/news/${encodeURIComponent(heroItem.id)}`}
+                    className="block mb-4 overflow-hidden"
+                    style={{ background: "var(--surface)" }}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                  >
+                    <NewsThumbnail
+                      src={heroItem.primary_image_url}
+                      alt=""
+                      className="w-full aspect-[16/9] max-h-[370px] object-cover block"
+                    />
+                  </Link>
+                ) : null}
 
-              return (
-                <article
-                  className="pb-6 mb-6 border-b grid grid-cols-1 md:grid-cols-12 gap-5 items-start"
-                  style={{ borderColor: "var(--line)" }}
-                >
-                  <div className={heroItem.primary_image_url ? "md:col-span-7" : "md:col-span-12"}>
-                    <div className="flex flex-wrap items-center gap-2 text-[13px] mb-2 tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.06em] mb-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className="font-bold hover:underline cursor-pointer"
+                    style={{ color: "var(--urgent)" }}
+                  >
+                    {lang === "vi" ? cat.vi : cat.en}
+                  </button>
+                  <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
+                  <span className="font-medium tabular-nums" style={{ color: "var(--muted)" }}>
+                    {heroItem.primary_source_name}
+                    {rel ? ` — ${rel}` : ""}
+                  </span>
+                </div>
+
+                <h2 className="text-[26px] sm:text-[30px] leading-[1.2] tracking-[-0.02em] font-bold mb-2.5">
+                  <Link
+                    href={`/news/${encodeURIComponent(heroItem.id)}`}
+                    className="hover:underline"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    {title}
+                  </Link>
+                </h2>
+
+                {soWhat ? (
+                  <p
+                    className="text-[15px] leading-[1.55] line-clamp-2"
+                    style={{ color: isTitleOnly ? "var(--muted)" : "var(--muted)" }}
+                  >
+                    {soWhat}
+                  </p>
+                ) : null}
+              </article>
+            );
+          })() : null}
+
+          {/* 2-Column Aligned Photo Grid (all cards have sharp 16:10 thumbnails) */}
+          {photoStories.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-8 pb-7">
+              {photoStories.map((item) => {
+                const title = lang === "vi" ? item.title_vi : item.title_en;
+                const cat = resolveCategory(item.storyline_slug, item.title_vi || item.title_en);
+                const isTitleOnly = item.evidence_level === "title_only";
+                const soWhat = isTitleOnly
+                  ? lang === "vi"
+                    ? "Chưa đủ dữ kiện"
+                    : "Insufficient evidence"
+                  : lang === "vi"
+                    ? item.so_what_vi || item.vn_implication_vi
+                    : item.so_what_en || item.vn_implication_en;
+                const rel = formatRelativeTime(item.published_at, lang);
+
+                return (
+                  <article
+                    key={item.id}
+                    className="flex flex-col pb-5 border-b"
+                    style={{ borderColor: "var(--line)" }}
+                  >
+                    <Link
+                      href={`/news/${encodeURIComponent(item.id)}`}
+                      className="block mb-3 overflow-hidden"
+                      style={{ background: "var(--surface)" }}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                    >
+                      <NewsThumbnail
+                        src={item.primary_image_url}
+                        alt=""
+                        className="w-full aspect-[16/10] object-cover block"
+                      />
+                    </Link>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.05em] mb-1.5">
                       <button
                         type="button"
                         onClick={() => setSelectedCategory(cat.id)}
-                        className="font-bold uppercase tracking-wide hover:underline cursor-pointer"
+                        className="font-bold hover:underline cursor-pointer"
                         style={{ color: "var(--accent)" }}
                       >
                         {lang === "vi" ? cat.vi : cat.en}
                       </button>
-                      <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
-                      <span style={{ color: "var(--muted)" }}>
-                        {heroItem.primary_source_name}
-                        {relTime ? ` — ${relTime}` : ""}
-                      </span>
                     </div>
 
-                    <h2 className="text-[24px] sm:text-[26px] leading-[1.3] font-bold mb-2.5">
+                    <h2 className="text-[17px] leading-[1.35] tracking-[-0.01em] font-bold mb-1.5">
                       <Link
-                        href={`/news/${encodeURIComponent(heroItem.id)}`}
-                        className="hover:underline"
+                        href={`/news/${encodeURIComponent(item.id)}`}
+                        className="hover:underline line-clamp-3"
                         style={{ color: "var(--ink)" }}
                       >
                         {title}
@@ -211,212 +280,215 @@ export function NewsBriefClient({
 
                     {soWhat ? (
                       <p
-                        className="text-[16px] leading-[1.65]"
-                        style={{ color: isTitleOnly ? "var(--muted)" : "var(--ink)" }}
+                        className="text-[13.5px] leading-[1.5] line-clamp-2 mb-2.5"
+                        style={{ color: "var(--muted)" }}
                       >
                         {soWhat}
                       </p>
                     ) : null}
-                  </div>
 
-                  {heroItem.primary_image_url ? (
-                    <Link
-                      href={`/news/${encodeURIComponent(heroItem.id)}`}
-                      className="md:col-span-5 block overflow-hidden rounded-[6px]"
-                      style={{ background: "var(--surface)" }}
-                      tabIndex={-1}
-                      aria-hidden="true"
-                    >
-                      <NewsThumbnail
-                        src={heroItem.primary_image_url}
-                        alt=""
-                        className="w-full aspect-[16/10] object-cover block"
-                      />
-                    </Link>
-                  ) : null}
-                </article>
-              );
-            })() : null}
+                    <div className="mt-auto text-[12px] tabular-nums" style={{ color: "var(--muted)" }}>
+                      {item.primary_source_name}
+                      {rel ? ` · ${rel}` : ""}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : null}
 
-            {/* News List */}
-            {visible.length === 0 ? (
-              <div className="py-12 border-t text-[15px]" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
-                {lang === "vi"
-                  ? "Chưa có tin nào trong chuyên mục này."
-                  : "No stories in this category yet."}
+          {/* Text-Only Briefs Section (keeps photo grid 100% aligned!) */}
+          {textOnlyStories.length > 0 ? (
+            <section className="pt-2">
+              <div
+                className="border-t-2 pt-3 mb-4 text-[12px] font-bold uppercase tracking-[0.08em]"
+                style={{ borderColor: "var(--line-strong)", color: "var(--ink)" }}
+              >
+                {lang === "vi" ? "Điểm tin nhanh" : "Key briefs"}
               </div>
-            ) : (
-              <ul className="divide-y border-b" style={{ borderColor: "var(--line)" }}>
-                {listItems.map((item) => {
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                {textOnlyStories.map((item) => {
                   const title = lang === "vi" ? item.title_vi : item.title_en;
                   const cat = resolveCategory(item.storyline_slug, item.title_vi || item.title_en);
                   const isTitleOnly = item.evidence_level === "title_only";
                   const soWhat = isTitleOnly
                     ? lang === "vi"
                       ? "Chưa đủ dữ kiện"
-                      : "Insufficient evidence (headline only)"
+                      : "Insufficient evidence"
                     : lang === "vi"
                       ? item.so_what_vi || item.vn_implication_vi
                       : item.so_what_en || item.vn_implication_en;
-                  const relTime = formatRelativeTime(item.published_at, lang);
-                  const hasImage = Boolean(item.primary_image_url);
+                  const rel = formatRelativeTime(item.published_at, lang);
 
                   return (
-                    <li key={item.id} className="py-5 first:pt-0">
-                      <article className="flex flex-col sm:flex-row gap-4 items-start">
-                        {hasImage ? (
-                          <Link
-                            href={`/news/${encodeURIComponent(item.id)}`}
-                            className="block shrink-0 w-full sm:w-[220px] overflow-hidden rounded-[6px]"
-                            style={{ background: "var(--surface)" }}
-                            tabIndex={-1}
-                            aria-hidden="true"
-                          >
-                            <NewsThumbnail
-                              src={item.primary_image_url}
-                              alt=""
-                              className="w-full aspect-[16/10] object-cover block"
-                            />
-                          </Link>
-                        ) : null}
+                    <article
+                      key={item.id}
+                      className="pb-4 border-b"
+                      style={{ borderColor: "var(--line)" }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory(cat.id)}
+                        className="text-[11px] font-bold uppercase tracking-[0.05em] mb-1 hover:underline cursor-pointer"
+                        style={{ color: "var(--accent)" }}
+                      >
+                        {lang === "vi" ? cat.vi : cat.en}
+                      </button>
+                      <h3 className="text-[16px] leading-[1.35] font-bold mb-1">
+                        <Link
+                          href={`/news/${encodeURIComponent(item.id)}`}
+                          className="hover:underline"
+                          style={{ color: "var(--ink)" }}
+                        >
+                          {title}
+                        </Link>
+                      </h3>
+                      {soWhat ? (
+                        <p className="text-[13.5px] leading-[1.5] line-clamp-2 mb-1.5" style={{ color: "var(--muted)" }}>
+                          {soWhat}
+                        </p>
+                      ) : null}
+                      <div className="text-[12px] tabular-nums" style={{ color: "var(--muted)" }}>
+                        {item.primary_source_name}
+                        {rel ? ` · ${rel}` : ""}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+        </div>
 
-                        <div className="flex-1 min-w-0">
-                          <h2 className="text-[19px] leading-[1.4] font-bold mb-1.5">
-                            <Link
-                              href={`/news/${encodeURIComponent(item.id)}`}
-                              className="hover:underline inline-block min-h-[28px]"
-                              style={{ color: "var(--ink)" }}
-                            >
-                              <span className="line-clamp-3">{title}</span>
-                            </Link>
-                          </h2>
+        {/* RIGHT RAIL (Flat, hairline-ruled, Bloomberg Latest-style) */}
+        <aside className="lg:col-span-4 lg:pl-8 space-y-9 min-w-0">
+          {/* 1. MỚI NHẤT (Headline-only + red tabular timestamp gutter) */}
+          {latestRail.length > 0 ? (
+            <section>
+              <div
+                className="border-t-2 pt-3 mb-3 flex items-center gap-2"
+                style={{ borderColor: "var(--line-strong)" }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-2 h-2 rounded-full"
+                  style={{ background: "var(--urgent)" }}
+                />
+                <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--urgent)" }}>
+                  {lang === "vi" ? "Mới nhất" : "Latest"}
+                </h2>
+              </div>
 
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] mb-2 tabular-nums">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedCategory(cat.id)}
-                              className="font-semibold hover:underline cursor-pointer"
-                              style={{ color: "var(--accent)" }}
-                            >
-                              {lang === "vi" ? cat.vi : cat.en}
-                            </button>
-                            <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
-                            <span style={{ color: "var(--muted)" }}>
-                              {item.primary_source_name}
-                              {relTime ? ` — ${relTime}` : ""}
-                            </span>
-                          </div>
-
-                          {soWhat ? (
-                            <p
-                              className="text-[15px] leading-[1.6]"
-                              style={{ color: isTitleOnly ? "var(--muted)" : "var(--ink)" }}
-                            >
-                              {soWhat}
-                            </p>
-                          ) : null}
-                        </div>
-                      </article>
+              <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
+                {latestRail.map((item) => {
+                  const title = lang === "vi" ? item.title_vi : item.title_en;
+                  const age = formatCompactAge(item.published_at, lang);
+                  return (
+                    <li key={item.id} className="py-3 first:pt-1">
+                      <Link
+                        href={`/news/${encodeURIComponent(item.id)}`}
+                        className="flex items-baseline gap-3 group"
+                      >
+                        <span
+                          className="shrink-0 w-[38px] text-[12px] font-bold tabular-nums"
+                          style={{ color: "var(--urgent)" }}
+                        >
+                          {age || "—"}
+                        </span>
+                        <span
+                          className="text-[14px] leading-[1.4] font-semibold group-hover:underline line-clamp-3"
+                          style={{ color: "var(--ink)" }}
+                        >
+                          {title}
+                        </span>
+                      </Link>
                     </li>
                   );
                 })}
               </ul>
-            )}
-          </div>
+            </section>
+          ) : null}
 
-          {/* RIGHT COLUMN (33%): Macro Synthesis Sidebar */}
-          <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
-            {/* 1. Siêu tóm tắt vĩ mô hôm nay */}
-            {macroPulse.length > 0 ? (
-              <section
-                className="p-5 rounded-md border-l-3"
-                style={{ background: "var(--surface)", borderColor: "var(--accent)" }}
+          {/* 2. CẦN THEO DÕI TIẾP (Numbered editorial list, zero boxes) */}
+          {watchNextItems.length > 0 ? (
+            <section>
+              <h2
+                className="border-t-2 pt-3 mb-3 text-[12px] font-bold uppercase tracking-[0.08em]"
+                style={{ borderColor: "var(--line-strong)", color: "var(--ink)" }}
               >
-                <h2 className="text-[14px] font-bold uppercase tracking-wide mb-3" style={{ color: "var(--accent)" }}>
-                  {lang === "vi" ? "Siêu tóm tắt hôm nay" : "Today in 60 seconds"}
-                </h2>
-                <ul className="space-y-3 text-[14px] leading-[1.55]">
-                  {macroPulse.map((p) => (
-                    <li key={p.id} className="border-b pb-2.5 last:border-0 last:pb-0" style={{ borderColor: "var(--line)" }}>
-                      <Link href={`/news/${encodeURIComponent(p.id)}`} className="block hover:underline">
-                        <span className="font-semibold mr-1.5" style={{ color: "var(--accent)" }}>
-                          {p.catLabel}:
-                        </span>
-                        <span style={{ color: "var(--ink)" }}>{p.text}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            {/* 2. Cần theo dõi tiếp */}
-            {watchNextItems.length > 0 ? (
-              <section
-                className="p-5 rounded-md border"
-                style={{ background: "var(--bg)", borderColor: "var(--line)" }}
-              >
-                <h2 className="text-[14px] font-bold uppercase tracking-wide mb-3" style={{ color: "var(--ink)" }}>
-                  {lang === "vi" ? "Cần theo dõi tiếp" : "Watch next"}
-                </h2>
-                <ul className="list-disc pl-5 space-y-2 text-[14px] leading-[1.55]">
-                  {watchNextItems.map((w, idx) => (
-                    <li key={idx}>
-                      <Link
-                        href={`/news/${encodeURIComponent(w.id)}`}
-                        className="hover:underline"
+                {lang === "vi" ? "Cần theo dõi tiếp" : "Watch next"}
+              </h2>
+              <ol className="divide-y" style={{ borderColor: "var(--line)" }}>
+                {watchNextItems.map((w, idx) => (
+                  <li key={idx} className="py-2.5 first:pt-1">
+                    <Link
+                      href={`/news/${encodeURIComponent(w.id)}`}
+                      className="flex items-baseline gap-3 group"
+                    >
+                      <span
+                        className="shrink-0 w-[24px] text-[12px] font-bold tabular-nums"
+                        style={{ color: "var(--accent)" }}
+                      >
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span
+                        className="text-[13.5px] leading-[1.45] group-hover:underline"
                         style={{ color: "var(--ink)" }}
                       >
                         {w.text}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
 
-            {/* 3. Chủ đề đang nóng */}
-            {storylines.length > 0 ? (
-              <section
-                className="p-5 rounded-md border"
-                style={{ background: "var(--bg)", borderColor: "var(--line)" }}
+          {/* 3. CHỦ ĐỀ ĐANG NÓNG (1-line scannable rows + event counts) */}
+          {storylines.length > 0 ? (
+            <section>
+              <div
+                className="border-t-2 pt-3 mb-3 flex items-center justify-between"
+                style={{ borderColor: "var(--line-strong)" }}
               >
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-[14px] font-bold uppercase tracking-wide" style={{ color: "var(--ink)" }}>
-                    {lang === "vi" ? "Chủ đề đang nóng" : "Active topics"}
-                  </h2>
-                  <Link
-                    href="/storylines"
-                    className="text-[13px] font-medium hover:underline"
-                    style={{ color: "var(--accent)" }}
-                  >
-                    {lang === "vi" ? "Xem tất cả" : "View all"}
-                  </Link>
-                </div>
-                <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
-                  {storylines.slice(0, 5).map((s) => (
-                    <li key={s.slug} className="py-2.5 first:pt-0 last:pb-0">
-                      <Link
-                        href={`/storylines/${encodeURIComponent(s.slug)}`}
-                        className="block group"
+                <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
+                  {lang === "vi" ? "Chủ đề đang nóng" : "Tracked topics"}
+                </h2>
+                <Link
+                  href="/storylines"
+                  className="text-[12px] font-semibold hover:underline"
+                  style={{ color: "var(--accent)" }}
+                >
+                  {lang === "vi" ? "Tất cả" : "All"}
+                </Link>
+              </div>
+              <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
+                {storylines.slice(0, 6).map((s) => (
+                  <li key={s.slug} className="py-2.5 first:pt-1">
+                    <Link
+                      href={`/storylines/${encodeURIComponent(s.slug)}`}
+                      className="flex items-baseline justify-between gap-3 group"
+                    >
+                      <span
+                        className="text-[14px] font-semibold leading-[1.35] group-hover:underline"
+                        style={{ color: "var(--ink)" }}
                       >
-                        <div className="text-[14px] font-bold group-hover:underline" style={{ color: "var(--ink)" }}>
-                          {lang === "vi" ? s.title_vi : s.title_en}
-                        </div>
-                        <div className="text-[12px] tabular-nums mt-0.5" style={{ color: "var(--muted)" }}>
-                          {lang === "vi"
-                            ? `${s.event_count} sự kiện · ${s.last_event_at.slice(0, 10)}`
-                            : `${s.event_count} events · ${s.last_event_at.slice(0, 10)}`}
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-          </aside>
-        </main>
-      </div>
+                        {lang === "vi" ? s.title_vi : s.title_en}
+                      </span>
+                      <span
+                        className="shrink-0 text-[12px] font-bold tabular-nums"
+                        style={{ color: "var(--muted)" }}
+                      >
+                        {s.event_count}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </aside>
+      </main>
     </div>
   );
 }

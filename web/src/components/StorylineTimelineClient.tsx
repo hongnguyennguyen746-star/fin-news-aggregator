@@ -15,10 +15,10 @@ export function StorylineTimelineClient({
   const { lang, updateLang, toggleTheme } = useLangAndTheme();
 
   return (
-    <div className="max-w-[720px] mx-auto px-4 sm:px-5 py-6 sm:py-10">
+    <div className="min-h-screen">
       <Masthead activeNav="storylines" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} />
-
-      <main id="main-content">
+      <div className="max-w-[780px] mx-auto px-4 sm:px-6 py-8">
+        <main id="main-content">
         <Link
           href="/storylines"
           className="inline-flex items-center gap-1.5 min-h-[44px] text-[14px] font-medium mb-4 hover:underline"
@@ -94,7 +94,8 @@ export function StorylineTimelineClient({
             );
           })}
         </ol>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

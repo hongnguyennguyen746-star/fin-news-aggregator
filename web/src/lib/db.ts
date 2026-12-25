@@ -306,7 +306,7 @@ export async function getPublicClusters(): Promise<ClusterRecord[]> {
      JOIN editions e ON e.id = c.edition_id
      WHERE e.status = 'published'
        AND c.review_status = 'approved'
-       AND c.bucket IN ('daily_feed', 'perspective')
+       AND c.bucket IN ('daily_feed', 'perspective', 'timeline_only')
      ORDER BY e.edition_date DESC, e.created_at DESC, c.total_score DESC
      LIMIT 80`
   );

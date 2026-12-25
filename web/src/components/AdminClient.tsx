@@ -140,10 +140,11 @@ export function AdminClient({
 
   if (adminLocked) {
     return (
-      <div className="max-w-4xl mx-auto px-5 py-8">
+      <div className="min-h-screen">
         <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} showAdminNav={true} />
-        <div
-          className="max-w-md mx-auto mt-12 rounded-lg border p-6 space-y-2"
+        <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-8">
+          <div
+            className="max-w-md mx-auto mt-12 rounded-md border p-6 space-y-2"
           style={{ borderColor: "var(--line)", background: "var(--surface)" }}
         >
           <h1 className="text-xl font-bold">/admin đang bị khóa</h1>
@@ -151,6 +152,7 @@ export function AdminClient({
             Máy chủ chưa cấu hình biến môi trường <code>ADMIN_PASSWORD</code>. Hãy đặt mật khẩu trong{" "}
             <code>web/.env.local</code> (hoặc Vercel Environment Variables) để mở trang duyệt bài.
           </p>
+          </div>
         </div>
       </div>
     );
@@ -158,9 +160,10 @@ export function AdminClient({
 
   if (!authenticated) {
     return (
-      <div className="max-w-4xl mx-auto px-5 py-8">
+      <div className="min-h-screen">
         <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} showAdminNav={true} />
-        <form
+        <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-8">
+          <form
           onSubmit={handleLogin}
           className="max-w-sm mx-auto mt-12 rounded-lg border p-6 space-y-4"
           style={{ borderColor: "var(--line)", background: "var(--surface)" }}
@@ -191,14 +194,16 @@ export function AdminClient({
           >
             {busy ? "Signing in…" : "Sign in"}
           </button>
-        </form>
+          </form>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-5 py-8">
+    <div className="min-h-screen">
       <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} showAdminNav={true} />
+      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-8">
 
       <div
         className="rounded-lg border p-4 mb-6 flex flex-wrap items-center justify-between gap-3"
@@ -503,6 +508,7 @@ export function AdminClient({
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }
