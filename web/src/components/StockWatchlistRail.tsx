@@ -163,7 +163,7 @@ export function StockWatchlistRail({
                     <span className="font-semibold text-right flex-1" style={{ color: "var(--ink)" }}>
                       {q.price.toFixed(2)}
                     </span>
-                    <span className="font-semibold text-right w-[108px] shrink-0 text-[12px]" style={{ color: tone }}>
+                    <span className="font-semibold text-right whitespace-nowrap shrink-0 text-[12px]" style={{ color: tone }}>
                       {arrow} {sign}
                       {q.change.toFixed(2)} ({sign}
                       {q.pctChange.toFixed(2)}%)

@@ -104,8 +104,8 @@ export function VideoSection({
         >
           <span>
             {lang === "vi"
-              ? "Nguồn tạm chưa phản hồi RSS:"
-              : "Temporarily unavailable via RSS:"}
+              ? "Tạm chưa tải được video tự động. Mở nhanh:"
+              : "Auto video feed temporarily unavailable. Open directly:"}
           </span>
           {unavailable.map((ch) => (
             <a
@@ -119,11 +119,6 @@ export function VideoSection({
               {ch.name} ↗
             </a>
           ))}
-          <span>
-            {lang === "vi"
-              ? "(cấu hình YOUTUBE_API_KEY miễn phí để tự kéo ổn định hơn)"
-              : "(set free YOUTUBE_API_KEY for more reliable updates)"}
-          </span>
         </p>
       ) : null}
     </section>

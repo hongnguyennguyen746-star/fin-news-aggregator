@@ -120,13 +120,16 @@ export function Masthead({
   const showCategoryStrip = activeNav === "brief" && Boolean(onSelectCategory);
 
   return (
-    <header className="w-full sticky top-0 z-40">
+    <header
+      className="w-full sticky top-0 z-50 isolate"
+      style={{ backgroundColor: "#0B0D12", transform: "translateZ(0)" }}
+    >
       {/* Tier 1: Authoritative Jet-Black Masthead (Bloomberg-inspired) */}
       <div
         className="w-full border-b"
-        style={{ background: "#0B0D12", color: "#FFFFFF", borderColor: "var(--masthead-border)" }}
+        style={{ backgroundColor: "#0B0D12", color: "#FFFFFF", borderColor: "var(--masthead-border)" }}
       >
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 h-[56px] flex items-center justify-between gap-4">
+        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 h-[52px] flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-3 min-w-0">
             <Link
               href="/"
@@ -201,16 +204,13 @@ export function Masthead({
         </div>
       </div>
 
-      {/* Tier 2: Flush Category & Primary Navigation Strip */}
-      <div
-        className="w-full border-b"
-        style={{ background: "var(--bg)", borderColor: "var(--line)" }}
-      >
+      {/* Tier 2: Solid Opaque Category & Primary Navigation Strip */}
+      <div className="w-full border-b surface-bar">
         <div className="max-w-[1180px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
           {showCategoryStrip && onSelectCategory ? (
             <nav
               aria-label={lang === "vi" ? "Chuyên mục" : "Categories"}
-              className="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0"
+              className="flex-1 flex items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar min-w-0"
             >
               {CATEGORIES.map((cat) => {
                 const active = selectedCategory === cat.id;
@@ -287,8 +287,7 @@ export function Masthead({
       {/* Collapsible Search Drawer (hidden by default like Bloomberg) */}
       {searchOpen && onSearchChange ? (
         <div
-          className="w-full border-b"
-          style={{ background: "var(--surface)", borderColor: "var(--line)" }}
+          className="w-full border-b surface-bar"
         >
           <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-3">
             <label htmlFor="masthead-search" className="sr-only">

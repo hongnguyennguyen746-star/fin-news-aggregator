@@ -24,6 +24,27 @@
   color-scheme: light;
 }
 
+/* Solid opaque fallback for sticky top bar (never transparent in any browser/GPU layer) */
+.surface-bar {
+  background-color: #FFFFFF;
+  border-color: #DFDFDF;
+  box-shadow: 0 1px 2px rgba(10, 10, 10, 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .surface-bar {
+    background-color: #0E1117;
+    border-color: #262D3B;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .surface-bar {
+  background-color: #0E1117;
+  border-color: #262D3B;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
 html,
 body {
   background-color: var(--bg);
