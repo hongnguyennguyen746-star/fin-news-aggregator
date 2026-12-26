@@ -78,20 +78,12 @@ export function StockWatchlistRail({
         className="border-t-2 pt-3 mb-2.5 flex items-center justify-between gap-2"
         style={{ borderColor: "var(--line-strong)" }}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            aria-hidden="true"
-            className="emerald-dot-pulse inline-block w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: "var(--positive)" }}
-          />
+        <div className="flex items-baseline gap-2 min-w-0">
           <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
             {lang === "vi" ? "Cổ phiếu theo dõi" : "Watchlist"}
           </h2>
-          <span
-            className="text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase"
-            style={{ backgroundColor: "var(--amber-bg)", color: "var(--amber-ink)" }}
-          >
-            {lang === "vi" ? "nghìn đ" : "k VND"}
+          <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+            {lang === "vi" ? "(nghìn đ)" : "(k VND)"}
           </span>
         </div>
 
@@ -171,38 +163,32 @@ export function StockWatchlistRail({
             const q = bySym.get(sym);
             const up = q ? q.change > 0 : false;
             const down = q ? q.change < 0 : false;
-            const pillClass = up ? "stock-pill-up" : down ? "stock-pill-down" : "stock-pill-flat";
-            const barColor = up ? "var(--positive)" : down ? "var(--negative)" : "var(--muted)";
-            const priceColor = up ? "var(--positive-ink)" : down ? "var(--negative-ink)" : "var(--ink)";
-            const arrowClass = up ? "stock-arrow stock-arrow-up" : down ? "stock-arrow stock-arrow-down" : "stock-arrow";
+            const changeColor = up ? "var(--positive)" : down ? "var(--negative)" : "var(--muted)";
             const arrow = up ? "▲" : down ? "▼" : "—";
             const sign = up ? "+" : "";
 
             return (
               <li
                 key={sym}
-                className={`stock-row py-1.5 px-1.5 -mx-1.5 flex items-center justify-between gap-1.5 text-[13px] tabular-nums ${flashes[sym] || ""}`}
+                className={`stock-row py-2 px-1 -mx-1 flex items-center justify-between gap-2 text-[13px] tabular-nums ${flashes[sym] || ""}`}
               >
                 <span
-                  className="font-bold tracking-[0.03em] text-[12px] pl-2 pr-1.5 py-0.5 rounded shrink-0"
-                  style={{
-                    color: "var(--ink)",
-                    backgroundColor: "var(--surface-subtle)",
-                    borderLeft: `3px solid ${barColor}`,
-                  }}
+                  className="font-bold tracking-[0.03em] text-[13px] w-12 shrink-0"
+                  style={{ color: "var(--ink)" }}
                 >
                   {sym}
                 </span>
 
                 {q ? (
                   <>
-                    <span className="font-bold text-right flex-1 text-[13px]" style={{ color: priceColor }}>
+                    <span className="font-semibold text-right flex-1 text-[13px]" style={{ color: "var(--ink)" }}>
                       {q.price.toFixed(2)}
                     </span>
                     <span
-                      className={`font-bold text-right whitespace-nowrap shrink-0 text-[11px] px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${pillClass}`}
+                      className="font-semibold text-right whitespace-nowrap shrink-0 text-[12px] inline-flex items-center gap-1"
+                      style={{ color: changeColor }}
                     >
-                      <span className={arrowClass} aria-hidden="true">{arrow}</span>
+                      <span aria-hidden="true" className="text-[10px]">{arrow}</span>
                       <span>
                         {sign}
                         {q.change.toFixed(2)} ({sign}
@@ -220,7 +206,7 @@ export function StockWatchlistRail({
                   type="button"
                   onClick={() => onRemoveSymbol(sym)}
                   aria-label={lang === "vi" ? `Bỏ mã ${sym}` : `Remove ${sym}`}
-                  className="inline-flex items-center justify-center min-w-[28px] min-h-[28px] cursor-pointer hover:opacity-100 opacity-60 shrink-0"
+                  className="inline-flex items-center justify-center min-w-[28px] min-h-[28px] cursor-pointer hover:opacity-100 opacity-55 shrink-0"
                   style={{ color: "var(--muted)" }}
                 >
                   <X size={13} aria-hidden="true" />
@@ -245,13 +231,13 @@ export function StockWatchlistRail({
             value={input}
             onChange={(e) => setInput(e.target.value.toUpperCase())}
             placeholder={lang === "vi" ? "Thêm mã (vd. SSI, VNM)" : "Add ticker (e.g. SSI)"}
-            className="flex-1 min-w-0 min-h-[36px] px-2.5 rounded-lg text-[13px] border bg-transparent"
+            className="flex-1 min-w-0 min-h-[36px] px-2.5 text-[13px] border bg-transparent"
             style={{ borderColor: "var(--line)", color: "var(--ink)" }}
           />
           <button
             type="submit"
             disabled={submitting || !input.trim()}
-            className="cta-pill min-h-[36px] px-3.5 rounded-lg text-[12px] font-bold uppercase tracking-[0.04em] cursor-pointer disabled:opacity-45"
+            className="cta-btn min-h-[36px] px-3.5 text-[12px] font-bold uppercase tracking-[0.05em] cursor-pointer disabled:opacity-45"
           >
             {lang === "vi" ? "Thêm" : "Add"}
           </button>

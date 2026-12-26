@@ -57,21 +57,11 @@ export function useLangAndTheme() {
     const explicit = document.documentElement.dataset.theme;
     const currentlyDark = explicit === "dark" || (explicit !== "light" && osDark);
     const target = currentlyDark ? "light" : "dark";
-    const matchesOs = (target === "dark") === osDark;
 
-    if (matchesOs) {
-      delete document.documentElement.dataset.theme;
-      if (meta) meta.setAttribute("content", "light dark");
-    } else {
-      document.documentElement.dataset.theme = target;
-      if (meta) meta.setAttribute("content", target);
-    }
+    document.documentElement.dataset.theme = target;
+    if (meta) meta.setAttribute("content", target);
     try {
-      if (matchesOs) {
-        window.localStorage.removeItem("finbrief_scheme");
-      } else {
-        window.localStorage.setItem("finbrief_scheme", target);
-      }
+      window.localStorage.setItem("finbrief_scheme", target);
     } catch {
       // Ignore storage errors.
     }
@@ -128,21 +118,16 @@ export function Masthead({
   return (
     <header
       className="w-full sticky top-0 z-50 isolate"
-      style={{ backgroundColor: "#0B192C", transform: "translateZ(0)" }}
+      style={{ backgroundColor: "#0F1E33", transform: "translateZ(0)" }}
     >
-      {/* Tier 1: Rich Navy-Teal Masthead */}
-      <div className="w-full masthead-gradient text-white">
+      {/* Tier 1: Solid Editorial Navy Masthead */}
+      <div className="w-full masthead-bar text-white">
         <div className="w-full px-4 sm:px-6 lg:px-8 h-[54px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/"
-              className="text-[24px] font-bold tracking-[-0.03em] leading-none inline-flex items-center gap-2 min-h-[44px] text-white hover:opacity-90"
+              className="font-editorial text-[26px] font-bold tracking-[-0.02em] leading-none inline-flex items-center min-h-[44px] text-white hover:opacity-90"
             >
-              <span
-                aria-hidden="true"
-                className="emerald-dot-pulse inline-block w-2.5 h-2.5 rounded-full"
-                style={{ backgroundColor: "#14B8A6" }}
-              />
               <span>
                 Fin<span style={{ color: "#5EEAD4" }}>Brief</span>
               </span>
@@ -285,7 +270,8 @@ export function Masthead({
           {showCategoryStrip ? (
             <Link
               href="/storylines"
-              className="cta-pill shrink-0 inline-flex items-center min-h-[30px] my-1.5 px-3 rounded-full text-[12px] font-bold whitespace-nowrap transition-opacity hover:opacity-90"
+              className="shrink-0 inline-flex items-center min-h-[44px] pl-3 border-l text-[12.5px] font-semibold whitespace-nowrap hover:underline"
+              style={{ color: "var(--accent)", borderColor: "var(--line)" }}
             >
               {lang === "vi" ? "Chủ đề" : "Topics"}
             </Link>

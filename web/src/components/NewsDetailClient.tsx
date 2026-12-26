@@ -85,8 +85,8 @@ export function NewsDetailClient({
         </Link>
 
         <article className="pt-2">
-          <div className="flex flex-wrap items-center gap-2 mb-3 text-[13px] font-semibold">
-            <span className={`cat-pill ${cat.pillClass}`}>{lang === "vi" ? cat.vi : cat.en}</span>
+          <div className="flex flex-wrap items-center gap-2 mb-3 text-[12px] font-semibold">
+            <span className="cat-kicker">{lang === "vi" ? cat.vi : cat.en}</span>
             {topicLabel && item.storyline_slug ? (
               <>
                 <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
@@ -101,7 +101,7 @@ export function NewsDetailClient({
             ) : null}
           </div>
 
-          <h1 className="text-[28px] leading-[1.3] font-bold mb-3" style={{ color: "var(--ink)" }}>
+          <h1 className="font-editorial text-[30px] sm:text-[34px] leading-[1.2] tracking-[-0.02em] font-bold mb-3" style={{ color: "var(--ink)" }}>
             {title}
           </h1>
 
@@ -111,7 +111,7 @@ export function NewsDetailClient({
           </p>
 
           {item.primary_image_url ? (
-            <div className="mb-6 rounded-xl overflow-clip" style={{ background: "var(--surface-subtle)" }}>
+            <div className="mb-6 overflow-clip" style={{ background: "var(--surface-subtle)" }}>
               <NewsThumbnail
                 src={item.primary_image_url}
                 alt={title}
@@ -121,7 +121,7 @@ export function NewsDetailClient({
           ) : null}
 
           {/* 1. Vậy thì sao */}
-          <section className="mb-7 p-4 rounded-lg border-l-4" style={{ background: "var(--surface-subtle)", borderColor: "var(--accent)" }}>
+          <section className="mb-7 p-4 border-l-2" style={{ background: "var(--surface-subtle)", borderColor: "var(--accent)" }}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--accent)" }}>
                 {lang === "vi" ? "Vậy thì sao" : "So what"}

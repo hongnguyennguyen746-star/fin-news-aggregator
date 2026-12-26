@@ -60,15 +60,15 @@ export function VideoSection({
                 />
                 <span
                   aria-hidden="true"
-                  className="play-badge absolute bottom-2 left-2 rounded-md inline-flex items-center justify-center w-7 h-7"
-                  style={{ background: "rgba(11, 25, 44, 0.88)", color: "#FFFFFF" }}
+                  className="play-badge absolute bottom-2 left-2 inline-flex items-center justify-center w-7 h-7"
+                  style={{ background: "rgba(15, 30, 51, 0.88)", color: "#FFFFFF" }}
                 >
                   <Play size={13} fill="currentColor" />
                 </span>
               </a>
 
-              <div className="flex items-center gap-2 text-[10.5px] uppercase tracking-[0.05em] mb-1">
-                <span className="font-bold" style={{ color: "var(--urgent)" }}>
+              <div className="flex items-center gap-2 text-[10.5px] uppercase tracking-[0.06em] mb-1">
+                <span className="font-bold" style={{ color: "var(--accent)" }}>
                   {video.channelName}
                 </span>
                 {video.publishedAt ? (
@@ -78,7 +78,7 @@ export function VideoSection({
                 ) : null}
               </div>
 
-              <h3 className="text-[13.5px] leading-[1.35] font-bold">
+              <h3 className="font-editorial text-[14.5px] leading-[1.32] font-semibold">
                 <a
                   href={video.url}
                   target="_blank"

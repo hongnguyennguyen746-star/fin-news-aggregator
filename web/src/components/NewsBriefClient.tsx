@@ -334,20 +334,21 @@ export function NewsBriefClient({
                 style={{ borderColor: "var(--line)" }}
               >
                 <div className="lg:col-span-6 flex flex-col min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-2.5">
-                    <span className="amber-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-[0.06em]">
+                  <div className="flex flex-wrap items-center gap-2 mb-2.5 text-[11px] font-bold uppercase tracking-[0.08em]">
+                    <span style={{ color: "var(--ink)" }}>
                       {lang === "vi" ? "Tiêu điểm" : "Featured"}
                     </span>
+                    <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
                     <button
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`cat-pill ${cat.pillClass} cursor-pointer`}
+                      className="cat-kicker cursor-pointer"
                     >
                       {lang === "vi" ? cat.vi : cat.en}
                     </button>
                   </div>
 
-                  <h2 className="text-[26px] xl:text-[31px] leading-[1.2] tracking-[-0.02em] font-bold mb-3">
+                  <h2 className="font-editorial text-[28px] xl:text-[34px] leading-[1.18] tracking-[-0.02em] font-bold mb-3">
                     <Link
                       href={`/news/${encodeURIComponent(heroItem.id)}`}
                       className="headline-reveal"
@@ -462,11 +463,11 @@ export function NewsBriefClient({
                             : "flex flex-col flex-1 min-w-0"
                       }
                     >
-                      <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                         <button
                           type="button"
                           onClick={() => setSelectedCategory(cat.id)}
-                          className={`cat-pill ${cat.pillClass} cursor-pointer`}
+                          className="cat-kicker cursor-pointer"
                         >
                           {lang === "vi" ? cat.vi : cat.en}
                         </button>
@@ -475,8 +476,8 @@ export function NewsBriefClient({
                       <h2
                         className={
                           useSplitOnSm
-                            ? "text-[20px] leading-[1.3] tracking-[-0.015em] font-bold mb-2"
-                            : "text-[17px] leading-[1.35] tracking-[-0.01em] font-bold mb-1.5"
+                            ? "font-editorial text-[22px] leading-[1.24] tracking-[-0.015em] font-bold mb-2"
+                            : "font-editorial text-[18.5px] leading-[1.28] tracking-[-0.01em] font-bold mb-1.5"
                         }
                       >
                         <Link
@@ -544,11 +545,11 @@ export function NewsBriefClient({
                       <button
                         type="button"
                         onClick={() => setSelectedCategory(cat.id)}
-                        className={`cat-pill ${cat.pillClass} self-start mb-2 cursor-pointer`}
+                        className="cat-kicker self-start mb-1.5 cursor-pointer"
                       >
                         {lang === "vi" ? cat.vi : cat.en}
                       </button>
-                      <h3 className="text-[16px] leading-[1.35] font-bold mb-1.5">
+                      <h3 className="font-editorial text-[17.5px] leading-[1.3] font-bold mb-1.5">
                         <Link
                           href={`/news/${encodeURIComponent(item.id)}`}
                           className="headline-reveal"
@@ -609,7 +610,7 @@ export function NewsBriefClient({
                             <li key={item.id} className="editorial-card py-2.5">
                               <Link href={`/news/${encodeURIComponent(item.id)}`} className="block group">
                                 <span
-                                  className="headline-reveal text-[13.5px] leading-[1.42] font-semibold line-clamp-3"
+                                  className="font-editorial headline-reveal text-[14.5px] leading-[1.36] font-semibold line-clamp-3"
                                   style={{ color: "var(--ink)" }}
                                 >
                                   {title}
@@ -641,7 +642,10 @@ export function NewsBriefClient({
                         href={`/news/${encodeURIComponent(w.id)}`}
                         className="flex items-start gap-2.5 group"
                       >
-                        <span className="num-badge shrink-0 tabular-nums mt-0.5">
+                        <span
+                          className="font-editorial text-[15px] font-bold shrink-0 tabular-nums leading-[1.35] w-6"
+                          style={{ color: "var(--accent)" }}
+                        >
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <span
@@ -732,7 +736,7 @@ export function NewsBriefClient({
       >
         <div className="w-full px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-3 text-[12px]">
           <span>
-            <strong style={{ color: "var(--ink)" }}>FinBrief</strong> —{" "}
+            <strong className="font-editorial text-[14px]" style={{ color: "var(--ink)" }}>FinBrief</strong> —{" "}
             {lang === "vi"
               ? "Phân tích vĩ mô Việt Nam & kênh truyền dẫn quốc tế"
               : "Vietnam macro briefing & global transmission"}
