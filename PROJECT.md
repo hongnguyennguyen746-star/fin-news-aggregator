@@ -51,9 +51,10 @@ fin-news-aggregator/
 ├── db/
 │   ├── schema.sqlite.sql           # Schema 5 bảng cho SQLite local (data/finnews.db)
 │   └── schema.postgres.sql         # Schema 5 bảng tương đương cho Supabase Postgres
-├── src/                            # Python Pipeline (44 unit tests pass)
+├── src/                            # Python Pipeline (48 unit tests pass)
 │   ├── models.py                   # Dataclasses & YAML loaders
 │   ├── fetch.py                    # Kéo RSS/Atom (strip BOM/whitespace), fallback GNews, delay chống 429, og:image/snippet cho bài đại diện trực tiếp không paywall
+│   ├── deep_analyze.py             # Deep Analyst v2: kéo toàn văn miễn phí + tìm bài đối chiếu trong DB + phân tích 4 tầng có nhãn trung thực
 │   ├── clean.py                    # Chuẩn hóa URL/title, Hard Gate phạm vi, anti-rehash
 │   ├── cluster.py                  # gemini-embedding-001 (pacer 90 item/phút) + TF-IDF fallback
 │   ├── score.py                    # gemini-3.5-flash-lite batch-8 + active storylines + retry 503/JSON
@@ -81,7 +82,7 @@ fin-news-aggregator/
 
 - **Trạng thái:** **Hoàn thành Giai đoạn 1 (Spike)** và **Giai đoạn 2 (MVP Website chạy local, sẵn sàng deploy 0đ)**.
 - **Kiểm chứng mới nhất:**
-  - Python unit tests: **44/44 pass** (kể cả XML preamble strip, `og:image`/`meta description` extraction & `enrich_cluster_primaries`).
+  - Python unit tests: **48/48 pass** (kể cả `test_deep_analyze.py`: bóc toàn văn HTML, bỏ qua paywall/GNews, ghép bài đối chiếu theo số liệu/storyline, lưu `deep_analysis_json`).
   - Next.js production build (`npm.cmd run build`): **Pass (0 lỗi TS/lint)**, route `/` First Load JS `113 kB`.
   - Live runtime probe (2026-12-25): `baochinhphu` (`200`, 50 bài, `gnews=False`), `yahoo_finance` (`200`, 18 bài, `gnews=False`), `baodautu` (`200`, 25 bài qua GNews trực tiếp), `saigontimes` (`empty`, 0 lỗi `dead`); `enrich_cluster_primaries` lấy đủ `og:image` + snippet **2/2** bài mẫu Báo Chính phủ.
   - Dữ liệu hiện có trong `data/finnews.db`: `2026-12-24-morning` (`published`, 7 `daily_feed` đã duyệt) và `2026-12-25-morning` (`draft`, 65 cụm chờ duyệt tại `/admin`).
@@ -157,6 +158,7 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - **Sửa lỗi sticky top bar & wrap bảng giá (2026-12-26):** thêm lớp `.surface-bar` (plain hex `#FFFFFF`/`#0E1117` fallback + `box-shadow` + `z-50` + `isolate` + `translateZ(0)`) chống xuyên nền khi cuộn trên mọi trình duyệt/GPU; thu gọn Tier 1 `52px` + `overflow-y-hidden` thanh chuyên mục; đổi cột `%` của `StockWatchlistRail` sang `whitespace-nowrap` (hết xuống 2 dòng như `VCB`); gọn lại thông báo tạm khi YouTube RSS lỗi `503`. Kiểm chứng live: `next build` pass, cuộn `y=350` Light/Dark 0 xuyên nền, 5 mã cổ phiếu đều 1 dòng (`19.20px`), **2 video live** (`TCBS` + `CNBC TV`, 0 ảnh lỗi), `0` console errors *(riêng `VTV24` tạm 0 bài khớp từ khóa tài chính trong 15 video mới nhất của kênh)*.
   - **Full-screen 3 cột & đưa Video YouTube lên cột phải (2026-12-26):** bỏ giới hạn `max-w-[1180px]` trên `Masthead`, `MarketTickerStrip`, `main`, `footer`, `AdminClient` sang fluid `w-full px-4 sm:px-6 lg:px-8`; ở `2xl >=1536px` (`1920×1080`) chia **3 cột đối xứng** (Main Feed `1230.8px` với lưới ảnh cân hàng `2xl:grid-cols-6` — **Row 1: 3 thẻ, Row 2: 2 thẻ**, không ô trống; Middle Rail `290px`: `MỚI NHẤT` / `CẦN THEO DÕI TIẾP` / `CHỦ ĐỀ ĐANG NÓNG`; Far-Right Rail `320px`: **`VIDEO NỔI BẬT`** ở trên + `CỔ PHIẾU THEO DÕI` ở dưới); dùng `mqdefault.jpg` (`absolute inset-0`) cho thumbnail YouTube đúng tỉ lệ **`16:9` (`296×166.5px`)**, hết viền đen trên/dưới. Kiểm chứng `1920×1080` lề đối xứng `32px/32px`, `0` console errors.
   - **4 hiệu ứng editorial tinh tế (giữ nguyên bảng màu hiện tại):** gạch chân mảnh chạy mượt (`headline-reveal`), zoom ảnh nhẹ `scale(1.035)` trong khung `overflow-clip` (`thumb-zoom` + `play-badge` đổi xanh khi hover video), chấm đỏ **`MỚI NHẤT`** nhịp chậm (`live-dot-pulse`) + vạch tiến độ đọc `2px` trên `/news/[id]` (`reading-progress-bar`), và nháy nền xanh/đỏ 550ms khi mã cổ phiếu đổi giá (`flash-up`/`flash-down`); tất cả tôn trọng `prefers-reduced-motion`.
+  - **Deep Analyst v2 (`src/deep_analyze.py`, CLI `--deep-analyze`, dual schema migration `deep_analysis_json`, UI `/news/[id]` 4 tầng):** kéo toàn văn miễn phí cho bài không paywall trực tiếp (`max 3.500` ký tự), tự nối bài đối chiếu trong DB theo số liệu đặc trưng + `storyline_slug`, ép prompt phân tích 4 tầng có nhãn trung thực (**`Dữ kiện bài báo`** / **`Tự tính từ dữ kiện`** / **`Giả thuyết & phản biện`** / **`Theo dõi & ngưỡng kiểm chứng`**). Đã chạy thật nâng cấp **7/7** bài `daily_feed` đã duyệt (**6/7 `full_text` 2.042–3.500 ký tự**; vd. `c-117` tự đối chiếu thêm CafeF `c-126`, phát hiện gói thứ 3 nông-lâm-thủy sản 185k tỷ và tính rõ tỷ lệ `23.120/153.000 ≈ 15,1%`, `22.738/500.000 ≈ 4,55%`). Kiểm chứng: **48/48 pytest pass**, `next build` pass (`/news/[id]` `114 kB`), Light/Dark/Mobile `375px` pass, `0` console errors.
 
 ---
 

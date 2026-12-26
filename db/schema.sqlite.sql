@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS clusters (
     losers_vi_json TEXT NOT NULL DEFAULT '[]',
     watch_next_en_json TEXT NOT NULL DEFAULT '[]',
     watch_next_vi_json TEXT NOT NULL DEFAULT '[]',
+    deep_analysis_json TEXT NOT NULL DEFAULT '',
     reason_en TEXT NOT NULL DEFAULT '',
     reason_vi TEXT NOT NULL DEFAULT '',
     primary_source_name TEXT NOT NULL,

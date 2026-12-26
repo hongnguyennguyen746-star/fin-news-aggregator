@@ -2,6 +2,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
 
+export interface DeepAnalysis {
+  evidence_used: "full_text" | "snippet" | "title_only";
+  source_chars: number;
+  related_sources: { id: string; source_name: string; title: string; url: string }[];
+  ratios_vi: string[];
+  ratios_en: string[];
+  counter_vi: string[];
+  counter_en: string[];
+  falsifier_vi: string[];
+  falsifier_en: string[];
+}
+
 export interface ArticleRef {
   canonical_url: string;
   source_name: string;
@@ -56,6 +68,7 @@ export interface ClusterRecord {
   losers_vi: string[];
   watch_next_en: string[];
   watch_next_vi: string[];
+  deep_analysis: DeepAnalysis | null;
   reason_en: string;
   reason_vi: string;
   primary_source_name: string;
@@ -173,6 +186,37 @@ async function execSql(sql: string, params: SqlParam[] = []): Promise<void> {
   }
 }
 
+function parseDeepAnalysis(raw: unknown): DeepAnalysis | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    const obj = JSON.parse(raw) as Record<string, unknown>;
+    if (!obj || typeof obj !== "object") return null;
+    const rel = Array.isArray(obj.related_sources)
+      ? obj.related_sources
+          .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")
+          .map((x) => ({
+            id: String(x.id || ""),
+            source_name: String(x.source_name || ""),
+            title: String(x.title || ""),
+            url: String(x.url || ""),
+          }))
+      : [];
+    return {
+      evidence_used: (String(obj.evidence_used || "snippet") as DeepAnalysis["evidence_used"]),
+      source_chars: Number(obj.source_chars || 0),
+      related_sources: rel,
+      ratios_vi: parseJsonArray(obj.ratios_vi),
+      ratios_en: parseJsonArray(obj.ratios_en),
+      counter_vi: parseJsonArray(obj.counter_vi),
+      counter_en: parseJsonArray(obj.counter_en),
+      falsifier_vi: parseJsonArray(obj.falsifier_vi),
+      falsifier_en: parseJsonArray(obj.falsifier_en),
+    };
+  } catch {
+    return null;
+  }
+}
+
 function parseJsonArray(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
   if (typeof raw !== "string" || !raw.trim()) return [];
@@ -232,6 +276,7 @@ function mapClusterRow(row: Record<string, unknown>, refs: ArticleRef[]): Cluste
     losers_vi: parseJsonArray(row.losers_vi_json),
     watch_next_en: parseJsonArray(row.watch_next_en_json),
     watch_next_vi: parseJsonArray(row.watch_next_vi_json),
+    deep_analysis: parseDeepAnalysis(row.deep_analysis_json),
     reason_en: String(row.reason_en || ""),
     reason_vi: String(row.reason_vi || ""),
     primary_source_name: String(row.primary_source_name),

@@ -63,8 +63,12 @@ class NewsDB:
         if self.is_postgres:
             with self._conn.cursor() as cur:
                 cur.execute(sql_text)
+                cur.execute("ALTER TABLE clusters ADD COLUMN IF NOT EXISTS deep_analysis_json TEXT NOT NULL DEFAULT ''")
         else:
             self._conn.executescript(sql_text)
+            cols = {r["name"] for r in self._fetchall("PRAGMA table_info(clusters)")}
+            if "deep_analysis_json" not in cols:
+                self._conn.execute("ALTER TABLE clusters ADD COLUMN deep_analysis_json TEXT NOT NULL DEFAULT ''")
         self._conn.commit()
 
     def seed_curated_storylines(self, storylines: list[Any]) -> None:
@@ -368,6 +372,77 @@ class NewsDB:
             "AND review_status != 'merged' AND total_score >= ? ORDER BY total_score DESC",
             (min_score,),
         )
+
+    def get_clusters_for_deep_analysis(
+        self,
+        bucket: str = "daily_feed",
+        only_published: bool = False,
+        limit: int = 10,
+    ) -> list[dict[str, Any]]:
+        if only_published:
+            return self._fetchall(
+                "SELECT c.* FROM clusters c JOIN editions e ON e.id = c.edition_id "
+                "WHERE e.status = 'published' AND c.review_status = 'approved' "
+                "AND c.bucket = ? ORDER BY e.edition_date DESC, c.total_score DESC LIMIT ?",
+                (bucket, limit),
+            )
+        return self._fetchall(
+            "SELECT * FROM clusters WHERE review_status != 'merged' AND review_status != 'hidden' "
+            "AND bucket = ? ORDER BY total_score DESC LIMIT ?",
+            (bucket, limit),
+        )
+
+    def get_related_candidate_clusters(self, exclude_id: str, limit: int = 200) -> list[dict[str, Any]]:
+        rows = self._fetchall(
+            "SELECT c.id, c.storyline_slug, c.title_vi, c.title_en, c.primary_source_name, c.primary_url, "
+            "c.facts_vi_json, (SELECT GROUP_CONCAT(a.summary, ' ') FROM articles a WHERE a.cluster_id = c.id) AS summary_text "
+            "FROM clusters c WHERE c.id != ? AND c.review_status != 'merged' AND c.review_status != 'hidden' "
+            "ORDER BY c.published_at DESC LIMIT ?",
+            (exclude_id, limit),
+        ) if not self.is_postgres else self._fetchall(
+            "SELECT c.id, c.storyline_slug, c.title_vi, c.title_en, c.primary_source_name, c.primary_url, "
+            "c.facts_vi_json, (SELECT STRING_AGG(a.summary, ' ') FROM articles a WHERE a.cluster_id = c.id) AS summary_text "
+            "FROM clusters c WHERE c.id != ? AND c.review_status != 'merged' AND c.review_status != 'hidden' "
+            "ORDER BY c.published_at DESC LIMIT ?",
+            (exclude_id, limit),
+        )
+        for r in rows:
+            facts = json.loads(r.get("facts_vi_json") or "[]")
+            r["facts_text"] = " ".join(str(x) for x in facts) if isinstance(facts, list) else ""
+        return rows
+
+    def save_deep_analysis(self, db_cluster_id: str, payload: dict[str, Any]) -> None:
+        self._exec(
+            "UPDATE clusters SET "
+            "evidence_level = ?, confidence = ?, "
+            "facts_en_json = ?, facts_vi_json = ?, "
+            "so_what_en = ?, so_what_vi = ?, "
+            "transmission_en_json = ?, transmission_vi_json = ?, "
+            "winners_en_json = ?, winners_vi_json = ?, "
+            "losers_en_json = ?, losers_vi_json = ?, "
+            "watch_next_en_json = ?, watch_next_vi_json = ?, "
+            "deep_analysis_json = ? "
+            "WHERE id = ?",
+            (
+                payload["evidence_level"],
+                payload["confidence"],
+                json.dumps(payload["facts_en"], ensure_ascii=False),
+                json.dumps(payload["facts_vi"], ensure_ascii=False),
+                payload["so_what_en"],
+                payload["so_what_vi"],
+                json.dumps(payload["transmission_en"], ensure_ascii=False),
+                json.dumps(payload["transmission_vi"], ensure_ascii=False),
+                json.dumps(payload["winners_en"], ensure_ascii=False),
+                json.dumps(payload["winners_vi"], ensure_ascii=False),
+                json.dumps(payload["losers_en"], ensure_ascii=False),
+                json.dumps(payload["losers_vi"], ensure_ascii=False),
+                json.dumps(payload["watch_next_en"], ensure_ascii=False),
+                json.dumps(payload["watch_next_vi"], ensure_ascii=False),
+                json.dumps(payload["deep_analysis"], ensure_ascii=False),
+                db_cluster_id,
+            ),
+        )
+        self._conn.commit()
 
     def update_cluster_from_scored(self, db_cluster_id: str, sc: ScoredCluster, auto_approve: bool = False) -> None:
         slug = (sc.storyline_key or "").strip().lower() or None

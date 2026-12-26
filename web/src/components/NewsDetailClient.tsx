@@ -54,10 +54,16 @@ export function NewsDetailClient({
   const winners = isTitleOnly ? [] : (lang === "vi" ? item.winners_vi : item.winners_en);
   const losers = isTitleOnly ? [] : (lang === "vi" ? item.losers_vi : item.losers_en);
   const watchNext = isTitleOnly ? [] : (lang === "vi" ? item.watch_next_vi : item.watch_next_en);
+  const deep = isTitleOnly ? null : item.deep_analysis;
+  const ratios = deep ? (lang === "vi" ? deep.ratios_vi : deep.ratios_en) : [];
+  const counters = deep ? (lang === "vi" ? deep.counter_vi : deep.counter_en) : [];
+  const falsifiers = deep ? (lang === "vi" ? deep.falsifier_vi : deep.falsifier_en) : [];
+  const relatedSources = deep?.related_sources || [];
   const conf = CONFIDENCE_LABEL[item.confidence] || CONFIDENCE_LABEL.low;
 
   const hasInference =
-    !isTitleOnly && (transmission.length > 0 || winners.length > 0 || losers.length > 0);
+    !isTitleOnly &&
+    (transmission.length > 0 || winners.length > 0 || losers.length > 0 || counters.length > 0);
 
   return (
     <div className="min-h-screen">
@@ -115,22 +121,40 @@ export function NewsDetailClient({
           ) : null}
 
           {/* 1. Vậy thì sao */}
-          <section className="mb-7 p-4 rounded-md" style={{ background: "var(--surface)" }}>
-            <h2 className="text-[13px] font-bold uppercase tracking-wide mb-1.5" style={{ color: "var(--accent)" }}>
-              {lang === "vi" ? "Vậy thì sao" : "So what"}
-            </h2>
+          <section className="mb-7 p-4 border-l-2" style={{ background: "var(--surface)", borderColor: "var(--accent)" }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--accent)" }}>
+                {lang === "vi" ? "Vậy thì sao" : "So what"}
+              </h2>
+              {deep ? (
+                <span className="text-[11.5px] font-medium tabular-nums" style={{ color: "var(--muted)" }}>
+                  {deep.evidence_used === "full_text"
+                    ? lang === "vi"
+                      ? `Toàn văn bài gốc (${deep.source_chars.toLocaleString("en-US")} ký tự)${relatedSources.length > 0 ? ` + ${relatedSources.length} bài đối chiếu` : ""}`
+                      : `Full text (${deep.source_chars.toLocaleString("en-US")} chars)${relatedSources.length > 0 ? ` + ${relatedSources.length} related` : ""}`
+                    : lang === "vi"
+                      ? `Tóm tắt RSS${relatedSources.length > 0 ? ` + ${relatedSources.length} bài đối chiếu` : ""}`
+                      : `RSS snippet${relatedSources.length > 0 ? ` + ${relatedSources.length} related` : ""}`}
+                </span>
+              ) : null}
+            </div>
             <p className="text-[16px] leading-[1.65]" style={{ color: isTitleOnly ? "var(--muted)" : "var(--ink)" }}>
               {soWhat || (lang === "vi" ? "Chưa đủ dữ kiện" : "Insufficient evidence.")}
             </p>
           </section>
 
-          {/* 2. Sự kiện */}
+          {/* 2. Dữ kiện & Tự tính từ dữ kiện */}
           {displayedFacts.length > 0 ? (
             <section className="mb-7">
-              <h2 className="text-[17px] font-bold mb-2.5">
-                {lang === "vi" ? "Sự kiện chính" : "Key facts"}
-              </h2>
-              <ul className="list-disc pl-5 space-y-1.5 text-[16px] leading-[1.65]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
+                <h2 className="text-[16px] font-bold uppercase tracking-[0.03em]">
+                  {lang === "vi" ? "Dữ kiện bài báo" : "Reported facts"}
+                </h2>
+                <span className="text-[12px]" style={{ color: "var(--muted)" }}>
+                  {lang === "vi" ? "Trích trực tiếp từ nguồn" : "Directly from sources"}
+                </span>
+              </div>
+              <ul className="list-disc pl-5 space-y-1.5 text-[15.5px] leading-[1.65]">
                 {displayedFacts.map((f, idx) => (
                   <li key={idx}>{f}</li>
                 ))}
@@ -138,20 +162,40 @@ export function NewsDetailClient({
             </section>
           ) : null}
 
-          {/* 3. Suy luận */}
+          {ratios.length > 0 ? (
+            <section className="mb-7 pt-5 border-t" style={{ borderColor: "var(--line)" }}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
+                <h2 className="text-[16px] font-bold uppercase tracking-[0.03em]">
+                  {lang === "vi" ? "Tự tính từ dữ kiện" : "Derived ratios"}
+                </h2>
+                <span className="text-[12px]" style={{ color: "var(--muted)" }}>
+                  {lang === "vi" ? "Đối chiếu quy mô & nền so sánh" : "Scale & base-effect checks"}
+                </span>
+              </div>
+              <ul className="space-y-2 text-[15.5px] leading-[1.6] tabular-nums">
+                {ratios.map((r, idx) => (
+                  <li key={idx} className="pl-3 border-l-2" style={{ borderColor: "var(--line-strong)" }}>
+                    {r}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {/* 3. Giả thuyết & Phản biện */}
           {hasInference ? (
             <section className="mb-7 pt-5 border-t" style={{ borderColor: "var(--line)" }}>
               <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-                <h2 className="text-[17px] font-bold">
-                  {lang === "vi" ? "AI suy luận" : "AI inference"}
+                <h2 className="text-[16px] font-bold uppercase tracking-[0.03em]">
+                  {lang === "vi" ? "Giả thuyết & phản biện" : "Inference & counter-view"}
                 </h2>
-                <span className="text-[13px] font-medium" style={{ color: "var(--muted)" }}>
-                  {lang === "vi" ? conf.vi : conf.en}
+                <span className="text-[12px] font-medium" style={{ color: "var(--muted)" }}>
+                  {lang === "vi" ? `Suy luận AI · ${conf.vi}` : `AI inference · ${conf.en}`}
                 </span>
               </div>
 
               {transmission.length > 0 ? (
-                <ul className="space-y-2 mb-4 text-[16px] leading-[1.65]">
+                <ul className="space-y-2 mb-4 text-[15.5px] leading-[1.65]">
                   {transmission.map((step, idx) => (
                     <li key={idx} className="pl-3 border-l-2" style={{ borderColor: "var(--accent)" }}>
                       {step}
@@ -164,10 +208,10 @@ export function NewsDetailClient({
                 <div className="grid gap-4 sm:grid-cols-2 mt-4">
                   {winners.length > 0 ? (
                     <div>
-                      <div className="text-[13px] font-bold mb-1.5" style={{ color: "var(--positive)" }}>
+                      <div className="text-[12.5px] font-bold uppercase tracking-wide mb-1.5" style={{ color: "var(--positive)" }}>
                         {lang === "vi" ? "Tích cực (Nhóm hưởng lợi)" : "Positive (Potential winners)"}
                       </div>
-                      <ul className="list-disc pl-5 space-y-1 text-[15px]">
+                      <ul className="list-disc pl-5 space-y-1 text-[14.5px] leading-[1.55]">
                         {winners.map((w, i) => (
                           <li key={i}>{w}</li>
                         ))}
@@ -177,10 +221,10 @@ export function NewsDetailClient({
 
                   {losers.length > 0 ? (
                     <div>
-                      <div className="text-[13px] font-bold mb-1.5" style={{ color: "var(--negative)" }}>
+                      <div className="text-[12.5px] font-bold uppercase tracking-wide mb-1.5" style={{ color: "var(--negative)" }}>
                         {lang === "vi" ? "Tiêu cực (Nhóm chịu áp lực)" : "Negative (Potential pressures)"}
                       </div>
-                      <ul className="list-disc pl-5 space-y-1 text-[15px]">
+                      <ul className="list-disc pl-5 space-y-1 text-[14.5px] leading-[1.55]">
                         {losers.map((l, i) => (
                           <li key={i}>{l}</li>
                         ))}
@@ -189,29 +233,52 @@ export function NewsDetailClient({
                   ) : null}
                 </div>
               ) : null}
+
+              {counters.length > 0 ? (
+                <div className="mt-5 pt-4 border-t" style={{ borderColor: "var(--line)" }}>
+                  <div className="text-[12.5px] font-bold uppercase tracking-wide mb-1.5" style={{ color: "var(--muted)" }}>
+                    {lang === "vi" ? "Giới hạn & góc nhìn phản biện" : "Caveats & counter-arguments"}
+                  </div>
+                  <ul className="list-disc pl-5 space-y-1.5 text-[15px] leading-[1.6]">
+                    {counters.map((c, idx) => (
+                      <li key={idx}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </section>
           ) : null}
 
-          {/* 4. Theo dõi tiếp */}
-          {watchNext.length > 0 ? (
+          {/* 4. Theo dõi & Ngưỡng kiểm chứng */}
+          {watchNext.length > 0 || falsifiers.length > 0 ? (
             <section className="mb-7 pt-5 border-t" style={{ borderColor: "var(--line)" }}>
-              <h2 className="text-[17px] font-bold mb-2.5">
-                {lang === "vi" ? "Theo dõi tiếp" : "Watch next"}
+              <h2 className="text-[16px] font-bold uppercase tracking-[0.03em] mb-2.5">
+                {lang === "vi" ? "Theo dõi & ngưỡng kiểm chứng" : "Watch next & checkpoints"}
               </h2>
-              <ul className="list-disc pl-5 space-y-1.5 text-[16px] leading-[1.65]">
-                {watchNext.map((w, idx) => (
-                  <li key={idx}>{w}</li>
-                ))}
-              </ul>
+              {watchNext.length > 0 ? (
+                <ul className="list-disc pl-5 space-y-1.5 text-[15.5px] leading-[1.65]">
+                  {watchNext.map((w, idx) => (
+                    <li key={idx}>{w}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {falsifiers.length > 0 ? (
+                <div className="mt-3 p-3 text-[14.5px] leading-[1.6]" style={{ background: "var(--surface)" }}>
+                  <span className="font-bold mr-1.5" style={{ color: "var(--accent)" }}>
+                    {lang === "vi" ? "Ngưỡng kiểm chứng:" : "Falsifier:"}
+                  </span>
+                  {falsifiers.join(" ")}
+                </div>
+              ) : null}
             </section>
           ) : null}
 
-          {/* 5. Nguồn và link gốc */}
+          {/* 5. Nguồn và bài đối chiếu */}
           <section className="pt-5 border-t" style={{ borderColor: "var(--line)" }}>
-            <h2 className="text-[15px] font-bold mb-2.5">
-              {lang === "vi" ? "Nguồn và link gốc" : "Sources"}
+            <h2 className="text-[14px] font-bold uppercase tracking-[0.04em] mb-2.5">
+              {lang === "vi" ? "Nguồn & bài đối chiếu" : "Sources & cross-checks"}
             </h2>
-            <ul className="space-y-2 text-[15px]">
+            <ul className="space-y-2 text-[14.5px]">
               <li>
                 <a
                   href={item.primary_url}
@@ -238,6 +305,23 @@ export function NewsDetailClient({
                       {ref.paywall ? (lang === "vi" ? " (trả phí)" : " (paywall)") : ""}
                     </span>
                     <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+              {relatedSources.map((rel, idx) => (
+                <li key={`rel-${idx}`}>
+                  <a
+                    href={rel.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:underline min-h-[36px]"
+                    style={{ color: "var(--muted)" }}
+                  >
+                    <span>
+                      {lang === "vi" ? "Đối chiếu:" : "Related:"}{" "}
+                      <strong style={{ color: "var(--ink)" }}>{rel.source_name}</strong> — {rel.title}
+                    </span>
+                    <ExternalLink size={13} className="shrink-0" aria-hidden="true" />
                   </a>
                 </li>
               ))}
