@@ -4,7 +4,9 @@ import json
 import re
 import time
 from typing import Any
+from urllib.parse import quote_plus, urlparse
 
+import feedparser
 import httpx
 from bs4 import BeautifulSoup
 
@@ -39,6 +41,30 @@ _BODY_SELECTORS = (
     "main",
 )
 _NOISE_TAGS = ("script", "style", "noscript", "nav", "header", "footer", "aside", "form", "button", "svg")
+
+FREE_ALTERNATE_DOMAINS = (
+    "reuters.com",
+    "apnews.com",
+    "cnbc.com",
+    "finance.yahoo.com",
+    "marketwatch.com",
+    "investing.com",
+    "federalreserve.gov",
+    "ecb.europa.eu",
+    "worldbank.org",
+    "imf.org",
+    "vnexpress.net",
+    "vneconomy.vn",
+    "cafef.vn",
+    "baodautu.vn",
+    "baochinhphu.vn",
+    "vietstock.vn",
+    "thesaigontimes.vn",
+    "mof.gov.vn",
+    "sbv.gov.vn",
+    "gso.gov.vn",
+)
+PAYWALL_DOMAINS = ("bloomberg.com", "ft.com", "wsj.com", "asia.nikkei.com", "economist.com")
 
 
 def _strip_json_fences(text: str) -> str:
@@ -138,6 +164,113 @@ def _extract_keywords(text: str) -> set[str]:
             continue
         tokens.add(tok)
     return tokens
+
+
+def _is_redundant_summary(title: str, summary: str) -> bool:
+    norm_t = re.sub(r"[^a-z0-9à-ỹđ]+", "", (title or "").lower())
+    norm_s = re.sub(r"[^a-z0-9à-ỹđ]+", "", (summary or "").lower())
+    if not norm_s:
+        return True
+    if norm_s == norm_t:
+        return True
+    if norm_s.startswith(norm_t) and len(norm_s) - len(norm_t) <= 35:
+        return True
+    return False
+
+
+def _domain_matches(url_or_host: str, domains: tuple[str, ...]) -> bool:
+    raw = (url_or_host or "").strip().lower()
+    host = urlparse(raw).hostname or raw
+    host = host.removeprefix("www.")
+    return any(host == d or host.endswith("." + d) for d in domains)
+
+
+def lookup_free_alternate_coverage(
+    title: str,
+    lang: str = "en",
+    max_items: int = 2,
+    timeout_sec: float = 8.0,
+    client: httpx.Client | None = None,
+) -> list[dict[str, Any]]:
+    """Search public Google News RSS strictly for free, non-paywall alternate coverage."""
+    clean_title = _clean_text(title)
+    if not clean_title:
+        return []
+    clean_title = re.sub(r"\s+[-–|]\s+[^-–|]{2,40}$", "", clean_title).strip()
+    keywords = [tok for tok in _WORD_RE.findall(clean_title) if len(tok) >= 3 and tok.lower() not in _VI_STOP][:8]
+    if len(keywords) < 2:
+        return []
+
+    query = " ".join(keywords) + " when:7d"
+    if lang == "vi":
+        url = f"https://news.google.com/rss/search?q={quote_plus(query)}&hl=vi&gl=VN&ceid=VN:vi"
+    else:
+        url = f"https://news.google.com/rss/search?q={quote_plus(query)}&hl=en-US&gl=US&ceid=US:en"
+
+    owns_client = client is None
+    http_client = client or httpx.Client(timeout=timeout_sec)
+    try:
+        try:
+            resp = http_client.get(url, headers=DEFAULT_HTML_HEADERS, follow_redirects=True)
+        except httpx.HTTPError:
+            return []
+        if resp.status_code != 200:
+            return []
+
+        parsed = feedparser.parse(resp.content)
+        target_kw = {k.lower() for k in keywords}
+        hits: list[dict[str, Any]] = []
+        seen_sources: set[str] = set()
+
+        for entry in parsed.entries:
+            src_obj = entry.get("source") if isinstance(entry, dict) else getattr(entry, "source", None)
+            src_url = ""
+            src_name = ""
+            if isinstance(src_obj, dict):
+                src_url = str(src_obj.get("href") or "")
+                src_name = str(src_obj.get("title") or "").strip()
+            entry_link = str(entry.get("link") or "").strip()
+            check_url = src_url or entry_link
+
+            if not check_url or _domain_matches(check_url, PAYWALL_DOMAINS):
+                continue
+            if not _domain_matches(check_url, FREE_ALTERNATE_DOMAINS):
+                continue
+
+            entry_title = _clean_text(BeautifulSoup(str(entry.get("title") or ""), "html.parser").get_text(" "))
+            raw_desc = str(entry.get("summary") or entry.get("description") or "")
+            summary = _clean_text(BeautifulSoup(raw_desc, "html.parser").get_text(" "))
+            entry_title_base = re.sub(r"\s+[-–|]\s+[^-–|]{2,40}$", "", entry_title).strip()
+            if len(summary) < 60 or _is_redundant_summary(entry_title_base, summary):
+                continue
+
+            cand_kw = _extract_keywords(f"{entry_title_base} {summary}")
+            if len(target_kw & cand_kw) < 2:
+                continue
+
+            dedupe_key = (src_name or urlparse(check_url).hostname or "").lower()
+            if dedupe_key in seen_sources:
+                continue
+            seen_sources.add(dedupe_key)
+
+            display_source = f"{src_name or 'Free Press'} (miễn phí đối chiếu)"
+            hits.append(
+                {
+                    "id": "",
+                    "primary_source_name": display_source,
+                    "primary_url": entry_link or src_url,
+                    "title_vi": entry_title_base,
+                    "title_en": entry_title_base,
+                    "summary_text": summary[:700],
+                    "via_free_lookup": True,
+                }
+            )
+            if len(hits) >= max_items:
+                break
+        return hits
+    finally:
+        if owns_client:
+            http_client.close()
 
 
 def find_related_clusters(

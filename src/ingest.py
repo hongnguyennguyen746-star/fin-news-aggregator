@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -11,7 +12,12 @@ from dotenv import load_dotenv
 from src.clean import clean_and_dedupe_urls
 from src.cluster import cluster_articles
 from src.db import NewsDB
-from src.deep_analyze import deep_analyze_cluster, fetch_article_full_text, find_related_clusters
+from src.deep_analyze import (
+    deep_analyze_cluster,
+    fetch_article_full_text,
+    find_related_clusters,
+    lookup_free_alternate_coverage,
+)
 from src.fetch import enrich_cluster_primaries, fetch_all_sources
 from src.main import _init_gemini_client
 from src.models import Article, EventCluster, FeedHealth, ScoredCluster, load_sources, load_storylines, load_weights
@@ -155,6 +161,63 @@ def seed_from_spike_json(
     return ed_id
 
 
+def _run_deep_analysis_for_targets(
+    db: NewsDB,
+    targets: list[dict[str, object]],
+    gemini_client: object,
+    chat_model: str,
+) -> int:
+    done = 0
+    made_lookup = False
+    for idx, row in enumerate(targets, start=1):
+        cid = str(row["id"])
+        arts = db.get_cluster_articles(cid)
+        is_paywall = bool(row.get("primary_paywall"))
+        is_gnews = bool(row.get("primary_via_gnews"))
+        full_text = fetch_article_full_text(
+            str(row.get("primary_url") or ""),
+            paywall=is_paywall,
+            via_gnews=is_gnews,
+        )
+        target_for_match = dict(row)
+        target_for_match["facts_text"] = " ".join(str(a.get("summary") or "") for a in arts)
+        candidates = db.get_related_candidate_clusters(exclude_id=cid)
+        related = find_related_clusters(target_for_match, candidates, max_items=3)
+
+        # For paywalled or headline-only items lacking direct full_text, search trusted free coverage.
+        has_snippet = any(len(str(a.get("summary") or "").strip()) >= 80 for a in arts)
+        if is_paywall or (not full_text and not has_snippet):
+            if made_lookup:
+                time.sleep(1.0)
+            lang = "vi" if any(str(a.get("lang") or "") == "vi" for a in arts) else "en"
+            lookup_title = str(row.get("title_en") or row.get("title_vi") or "") if lang == "en" else str(row.get("title_vi") or row.get("title_en") or "")
+            free_hits = lookup_free_alternate_coverage(lookup_title, lang=lang, max_items=2)
+            made_lookup = True
+            if free_hits:
+                related = [*free_hits, *related][:4]
+
+        try:
+            payload = deep_analyze_cluster(
+                target_row=row,
+                target_articles=arts,
+                related_rows=related,
+                full_text=full_text,
+                gemini_client=gemini_client,
+                chat_model=chat_model,
+            )
+            db.save_deep_analysis(cid, payload)
+            done += 1
+            da = payload["deep_analysis"]
+            print(
+                f"  [{idx}/{len(targets)}] {cid} | used={da['evidence_used']} "
+                f"chars={da['source_chars']} related={len(da['related_sources'])} "
+                f"ratios={len(da['ratios_vi'])} counter={len(da['counter_vi'])}"
+            )
+        except Exception as exc:
+            print(f"  [{idx}/{len(targets)}] {cid} FAILED: {exc}")
+    return done
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv()
     parser = argparse.ArgumentParser(description="Incremental financial news ingestion into SQLite/Postgres")
@@ -171,9 +234,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-gemini", type=int, default=60)
     parser.add_argument("--reset-db", action="store_true", help="Drop and recreate local SQLite DB before ingest")
     parser.add_argument("--rescore-heuristic", action="store_true", help="Retry Gemini scoring on existing heuristic snippet clusters in DB")
-    parser.add_argument("--deep-analyze", action="store_true", help="Run 4-layer deep analysis (full text + related DB articles) on top daily_feed clusters")
-    parser.add_argument("--only-published", action="store_true", help="With --deep-analyze, target only approved published daily_feed items")
-    parser.add_argument("--deep-limit", type=int, default=8, help="Max daily_feed clusters to deep-analyze (default: 8)")
+    parser.add_argument("--deep-analyze", action="store_true", help="Run 4-layer deep analysis (full text + free alternate coverage + related DB articles)")
+    parser.add_argument("--no-deep", action="store_true", help="Skip automatic Deep Analyst v2 step at end of ingest")
+    parser.add_argument("--only-published", action="store_true", help="With --deep-analyze, target only approved published items")
+    parser.add_argument("--only-missing-deep", action="store_true", help="With --deep-analyze, skip items already upgraded")
+    parser.add_argument("--deep-limit", type=int, default=12, help="Max clusters to deep-analyze per run (default: 12)")
     args = parser.parse_args(argv)
 
     if args.reset_db and Path("data/finnews.db").exists():
@@ -192,42 +257,13 @@ def main(argv: list[str] | None = None) -> int:
                 print("[error] --deep-analyze requires GEMINI_API_KEY and no --no-llm flag.")
                 return 1
             targets = db.get_clusters_for_deep_analysis(
-                bucket="daily_feed",
+                buckets=("daily_feed", "perspective", "timeline_only"),
                 only_published=args.only_published,
+                only_missing_deep=args.only_missing_deep,
                 limit=args.deep_limit,
             )
-            print(f"[deep] Analyzing {len(targets)} daily_feed clusters (only_published={args.only_published})...")
-            done = 0
-            for idx, row in enumerate(targets, start=1):
-                arts = db.get_cluster_articles(row["id"])
-                full_text = fetch_article_full_text(
-                    str(row.get("primary_url") or ""),
-                    paywall=bool(row.get("primary_paywall")),
-                    via_gnews=bool(row.get("primary_via_gnews")),
-                )
-                target_for_match = dict(row)
-                target_for_match["facts_text"] = " ".join(str(a.get("summary") or "") for a in arts)
-                candidates = db.get_related_candidate_clusters(exclude_id=str(row["id"]))
-                related = find_related_clusters(target_for_match, candidates, max_items=3)
-                try:
-                    payload = deep_analyze_cluster(
-                        target_row=row,
-                        target_articles=arts,
-                        related_rows=related,
-                        full_text=full_text,
-                        gemini_client=gemini_client,
-                        chat_model=chat_model,
-                    )
-                    db.save_deep_analysis(str(row["id"]), payload)
-                    done += 1
-                    da = payload["deep_analysis"]
-                    print(
-                        f"  [{idx}/{len(targets)}] {row['id']} | used={da['evidence_used']} "
-                        f"chars={da['source_chars']} related={len(da['related_sources'])} "
-                        f"ratios={len(da['ratios_vi'])} counter={len(da['counter_vi'])}"
-                    )
-                except Exception as exc:
-                    print(f"  [{idx}/{len(targets)}] {row['id']} FAILED: {exc}")
+            print(f"[deep] Analyzing {len(targets)} clusters (only_published={args.only_published})...")
+            done = _run_deep_analysis_for_targets(db, targets, gemini_client, chat_model)
             print(f"[deep] Upgraded {done}/{len(targets)} clusters.")
             return 0
 
@@ -355,6 +391,19 @@ def main(argv: list[str] | None = None) -> int:
 
         counts = Counter(sc.bucket for sc in scored)
         print(f"[4/5] Saved edition {ed_id} (status={'published' if args.auto_publish else 'draft'}): {dict(counts)}")
+
+        # Step 5: Automatically run Deep Analyst v2 (+ free alternate coverage lookup for paywalls) at 0đ.
+        if gemini_client is not None and not args.no_deep and args.deep_limit > 0:
+            deep_targets = db.get_clusters_for_deep_analysis(
+                buckets=("daily_feed", "perspective", "timeline_only"),
+                only_missing_deep=True,
+                edition_id=ed_id,
+                limit=args.deep_limit,
+            )
+            if deep_targets:
+                print(f"[5/5] Auto Deep Analyst v2 on {len(deep_targets)} edition clusters...")
+                upgraded = _run_deep_analysis_for_targets(db, deep_targets, gemini_client, chat_model)
+                print(f"[5/5] Deep-analyzed {upgraded}/{len(deep_targets)} clusters.")
         return 0
     finally:
         db.close()

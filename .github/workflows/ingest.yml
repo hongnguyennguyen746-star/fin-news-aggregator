@@ -48,4 +48,5 @@ jobs:
           if [ "${{ inputs.auto_publish }}" = "true" ]; then
             ARGS="$ARGS --auto-publish"
           fi
+          # Runs incremental ingest + automatic Deep Analyst v2 + free alternate coverage lookup (0đ, capped at 12/run)
           python -m src.ingest $ARGS

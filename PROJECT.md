@@ -12,6 +12,7 @@
   - **Lấy:** GDP, CPI, PMI, tín dụng, cung tiền; lãi suất điều hành và NHNN; tỷ giá, dự trữ ngoại hối; XNK, FDI; đầu tư công, ngân sách, thuế; chính sách kinh tế diện rộng.
   - **Bỏ khỏi Daily Feed:** doanh nghiệp/BĐS đơn lẻ, cổ đông lớn, quy định nghiệp vụ (ví dụ rà soát tài khoản thanh toán), giá vàng/lãi suất hằng ngày, mục tiêu dài hạn chưa có lộ trình.
   - **Tin nước ngoài:** chỉ lấy khi nêu được kênh tác động trực tiếp đến VN.
+  - **Nguyên tắc cứng — CHỈ DÙNG MIỄN PHÍ (0đ):** Mọi dịch vụ, API, hosting và dữ liệu của FinBrief phải ở mức **0đ** (free tier). **Bất kỳ hạng mục nào tốn phí / cần thẻ thanh toán: KHÔNG tự làm, phải báo rõ và hỏi người dùng trước.** Tuyệt đối không vượt tường phí (paywall), CAPTCHA hay chống bot — với tin nguồn trả phí chỉ được phép tìm bài tường thuật tương tự từ nguồn công khai miễn phí uy tín và ghi rõ nguồn đã đọc.
   - **Giữ nguyên:** 0đ, duyệt tay ở `/admin`, song ngữ `EN | VI` (mặc định **`VI`** ưu tiên đọc tiếng Việt).
 
 ---
@@ -82,7 +83,7 @@ fin-news-aggregator/
 
 - **Trạng thái:** **Hoàn thành Giai đoạn 1 (Spike)** và **Giai đoạn 2 (MVP Website chạy local, sẵn sàng deploy 0đ)**.
 - **Kiểm chứng mới nhất:**
-  - Python unit tests: **48/48 pass** (kể cả `test_deep_analyze.py`: bóc toàn văn HTML, bỏ qua paywall/GNews, ghép bài đối chiếu theo số liệu/storyline, lưu `deep_analysis_json`).
+  - Python unit tests: **50/50 pass** (kể cả `test_deep_analyze.py` 6/6: bóc toàn văn HTML, bỏ qua paywall/GNews, ghép bài đối chiếu theo số liệu/storyline, lưu `deep_analysis_json`, và `lookup_free_alternate_coverage` lọc domain trả phí & bỏ stub trùng tiêu đề).
   - Next.js production build (`npm.cmd run build`): **Pass (0 lỗi TS/lint)**, route `/` First Load JS `113 kB`.
   - Live runtime probe (2026-12-25): `baochinhphu` (`200`, 50 bài, `gnews=False`), `yahoo_finance` (`200`, 18 bài, `gnews=False`), `baodautu` (`200`, 25 bài qua GNews trực tiếp), `saigontimes` (`empty`, 0 lỗi `dead`); `enrich_cluster_primaries` lấy đủ `og:image` + snippet **2/2** bài mẫu Báo Chính phủ.
   - Dữ liệu hiện có trong `data/finnews.db`: `2026-12-24-morning` (`published`, 7 `daily_feed` đã duyệt) và `2026-12-25-morning` (`draft`, 65 cụm chờ duyệt tại `/admin`).
@@ -159,6 +160,11 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - **Full-screen 3 cột & đưa Video YouTube lên cột phải (2026-12-26):** bỏ giới hạn `max-w-[1180px]` trên `Masthead`, `MarketTickerStrip`, `main`, `footer`, `AdminClient` sang fluid `w-full px-4 sm:px-6 lg:px-8`; ở `2xl >=1536px` (`1920×1080`) chia **3 cột đối xứng** (Main Feed `1230.8px` với lưới ảnh cân hàng `2xl:grid-cols-6` — **Row 1: 3 thẻ, Row 2: 2 thẻ**, không ô trống; Middle Rail `290px`: `MỚI NHẤT` / `CẦN THEO DÕI TIẾP` / `CHỦ ĐỀ ĐANG NÓNG`; Far-Right Rail `320px`: **`VIDEO NỔI BẬT`** ở trên + `CỔ PHIẾU THEO DÕI` ở dưới); dùng `mqdefault.jpg` (`absolute inset-0`) cho thumbnail YouTube đúng tỉ lệ **`16:9` (`296×166.5px`)**, hết viền đen trên/dưới. Kiểm chứng `1920×1080` lề đối xứng `32px/32px`, `0` console errors.
   - **4 hiệu ứng editorial tinh tế (giữ nguyên bảng màu hiện tại):** gạch chân mảnh chạy mượt (`headline-reveal`), zoom ảnh nhẹ `scale(1.035)` trong khung `overflow-clip` (`thumb-zoom` + `play-badge` đổi xanh khi hover video), chấm đỏ **`MỚI NHẤT`** nhịp chậm (`live-dot-pulse`) + vạch tiến độ đọc `2px` trên `/news/[id]` (`reading-progress-bar`), và nháy nền xanh/đỏ 550ms khi mã cổ phiếu đổi giá (`flash-up`/`flash-down`); tất cả tôn trọng `prefers-reduced-motion`.
   - **Deep Analyst v2 (`src/deep_analyze.py`, CLI `--deep-analyze`, dual schema migration `deep_analysis_json`, UI `/news/[id]` 4 tầng):** kéo toàn văn miễn phí cho bài không paywall trực tiếp (`max 3.500` ký tự), tự nối bài đối chiếu trong DB theo số liệu đặc trưng + `storyline_slug`, ép prompt phân tích 4 tầng có nhãn trung thực (**`Dữ kiện bài báo`** / **`Tự tính từ dữ kiện`** / **`Giả thuyết & phản biện`** / **`Theo dõi & ngưỡng kiểm chứng`**). Đã chạy thật nâng cấp **7/7** bài `daily_feed` đã duyệt (**6/7 `full_text` 2.042–3.500 ký tự**; vd. `c-117` tự đối chiếu thêm CafeF `c-126`, phát hiện gói thứ 3 nông-lâm-thủy sản 185k tỷ và tính rõ tỷ lệ `23.120/153.000 ≈ 15,1%`, `22.738/500.000 ≈ 4,55%`). Kiểm chứng: **48/48 pytest pass**, `next build` pass (`/news/[id]` `114 kB`), Light/Dark/Mobile `375px` pass, `0` console errors.
+  - **Tự động hóa Deep Analyst v2 + `Free Coverage Lookup` + Quy tắc cứng 0đ:**
+    - Đã ghi quy tắc **chỉ dùng miễn phí (0đ)** — hạng mục tốn phí/cần thẻ phải dừng hỏi trước; không bypass paywall/CAPTCHA/chống bot — vào cả `AGENTS.md` và `PROJECT.md`.
+    - `lookup_free_alternate_coverage()` trong `src/deep_analyze.py`: khi bài chính bị `paywall=True` hoặc không có `full_text`/`snippet`, tự dò **Google News RSS công khai** (lọc whitelist nguồn miễn phí uy tín, loại `bloomberg/ft/wsj/nikkei/economist`, loại stub trùng tiêu đề) để tìm bài đối chiếu miễn phí gắn nhãn **`(miễn phí đối chiếu)`**.
+    - `src/ingest.py` (`[5/5]`) & `.github/workflows/ingest.yml`: tự chạy Deep Analyst v2 + Free Lookup ở cuối mỗi đợt ingest (`daily_feed` → `perspective` → `timeline_only`, mặc định `--deep-limit 12`, cờ `--no-deep` khi muốn bỏ qua).
+    - Kiểm chứng: **50/50 pytest pass** (`test_deep_analyze.py` 6/6); chạy bù thêm **6/6** bài `perspective`/`timeline_only` đã duyệt (`31s`, nâng tổng **13/13** bài approved có `deep_analysis_json`, giữ trung thực `ratios=0` và không bịa khi bài paywall không tìm thấy snippet miễn phí hợp lệ).
 
 ---
 

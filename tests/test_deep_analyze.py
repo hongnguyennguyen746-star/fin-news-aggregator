@@ -9,6 +9,7 @@ from src.deep_analyze import (
     extract_article_text,
     fetch_article_full_text,
     find_related_clusters,
+    lookup_free_alternate_coverage,
 )
 
 
@@ -165,3 +166,67 @@ def test_deep_analyze_cluster_returns_4_layer_payload_and_persists(tmp_path: Pat
     parsed_deep = json.loads(saved["deep_analysis_json"])
     assert parsed_deep["ratios_vi"][0].startswith("23.120")
     db.close()
+
+
+def test_lookup_free_alternate_coverage_filters_paywalls_and_irrelevant_items():
+    rss_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><title>Google News</title>
+      <item>
+        <title>Oil holds surge as vessel attacks endanger supplies - Financial Times</title>
+        <link>https://news.google.com/rss/articles/ft-paywall</link>
+        <description>Oil holds surge as vessel attacks endanger supplies Financial Times</description>
+        <source url="https://www.ft.com">Financial Times</source>
+      </item>
+      <item>
+        <title>Oil prices surge after vessel attacks threaten shipping supplies - Reuters</title>
+        <link>https://news.google.com/rss/articles/reuters-free</link>
+        <description>Crude futures rose sharply on Monday after vessel attacks disrupted key shipping lanes and supply expectations.</description>
+        <source url="https://www.reuters.com">Reuters</source>
+      </item>
+      <item>
+        <title>Local tech startup launches new coffee app - UnknownBlog</title>
+        <link>https://news.google.com/rss/articles/junk</link>
+        <description>Completely unrelated startup news.</description>
+        <source url="https://unknownblog.example">UnknownBlog</source>
+      </item>
+    </channel></rss>
+    """.encode("utf-8")
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert "news.google.com/rss/search" in str(req.url)
+        return httpx.Response(200, content=rss_xml, headers={"content-type": "application/rss+xml"})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        hits = lookup_free_alternate_coverage(
+            title="Oil Holds Surge as Vessel Attacks Endanger Supplies",
+            lang="en",
+            max_items=2,
+            client=client,
+        )
+
+    assert len(hits) == 1
+    assert hits[0]["primary_source_name"] == "Reuters (miễn phí đối chiếu)"
+    assert "Crude futures rose sharply" in hits[0]["summary_text"]
+
+
+def test_lookup_free_alternate_coverage_skips_redundant_headline_only_stubs():
+    rss_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><title>Google News</title>
+      <item>
+        <title>Oil prices surge after vessel attacks threaten shipping supplies - Reuters</title>
+        <link>https://news.google.com/rss/articles/reuters-stub</link>
+        <description>Oil prices surge after vessel attacks threaten shipping supplies Reuters</description>
+        <source url="https://www.reuters.com">Reuters</source>
+      </item>
+    </channel></rss>
+    """.encode("utf-8")
+
+    with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, content=rss_xml))) as client:
+        hits = lookup_free_alternate_coverage(
+            title="Oil Holds Surge as Vessel Attacks Endanger Supplies",
+            lang="en",
+            max_items=2,
+            client=client,
+        )
+
+    assert hits == []

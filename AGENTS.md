@@ -9,4 +9,5 @@
   - Purpose shifts or new major features → `brainstorming`, `writing-plans`, `executing-plans`
   - Going public on Vercel + Supabase → `vercel-storage`, `env-vars`, `deployments-cicd`, `vercel-cli`, `client-side-security`
   - Before merging/shipping major changes → `requesting-code-review`
+- **Strict Free-Only (0đ) Rule:** Never adopt, integrate, or trigger paid APIs, paid hosting plans, paid subscriptions, or metered overages. If a feature requires a paid service or billing card, **do not implement it** — explain the free alternative first or stop and ask the user. Never bypass paywalls, CAPTCHAs, or anti-bot gates; for paywalled news, only search legitimate free alternate coverage from trusted public outlets and attribute the source transparently.
 - Never commit `.env`, `web/.env.local`, or `data/finnews.db`.

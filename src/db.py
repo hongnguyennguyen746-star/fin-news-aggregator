@@ -375,22 +375,34 @@ class NewsDB:
 
     def get_clusters_for_deep_analysis(
         self,
-        bucket: str = "daily_feed",
+        bucket: str | None = "daily_feed",
+        buckets: tuple[str, ...] | None = None,
         only_published: bool = False,
-        limit: int = 10,
+        only_missing_deep: bool = False,
+        edition_id: str | None = None,
+        limit: int = 12,
     ) -> list[dict[str, Any]]:
+        target_buckets = buckets if buckets else ((bucket,) if bucket else ("daily_feed", "perspective", "timeline_only"))
+        placeholders = ",".join("?" for _ in target_buckets)
+        where = [f"c.bucket IN ({placeholders})", "c.review_status != 'merged'", "c.review_status != 'hidden'"]
+        params: list[Any] = list(target_buckets)
+
         if only_published:
-            return self._fetchall(
-                "SELECT c.* FROM clusters c JOIN editions e ON e.id = c.edition_id "
-                "WHERE e.status = 'published' AND c.review_status = 'approved' "
-                "AND c.bucket = ? ORDER BY e.edition_date DESC, c.total_score DESC LIMIT ?",
-                (bucket, limit),
-            )
-        return self._fetchall(
-            "SELECT * FROM clusters WHERE review_status != 'merged' AND review_status != 'hidden' "
-            "AND bucket = ? ORDER BY total_score DESC LIMIT ?",
-            (bucket, limit),
+            where.extend(["e.status = 'published'", "c.review_status = 'approved'"])
+        if only_missing_deep:
+            where.append("(c.deep_analysis_json IS NULL OR c.deep_analysis_json = '')")
+        if edition_id:
+            where.append("c.edition_id = ?")
+            params.append(edition_id)
+
+        params.append(limit)
+        sql = (
+            "SELECT c.* FROM clusters c JOIN editions e ON e.id = c.edition_id "
+            f"WHERE {' AND '.join(where)} "
+            "ORDER BY CASE c.bucket WHEN 'daily_feed' THEN 0 WHEN 'perspective' THEN 1 WHEN 'timeline_only' THEN 2 ELSE 3 END, "
+            "e.edition_date DESC, c.total_score DESC LIMIT ?"
         )
+        return self._fetchall(sql, tuple(params))
 
     def get_related_candidate_clusters(self, exclude_id: str, limit: int = 200) -> list[dict[str, Any]]:
         rows = self._fetchall(
