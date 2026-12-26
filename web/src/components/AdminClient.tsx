@@ -203,7 +203,7 @@ export function AdminClient({
   return (
     <div className="min-h-screen">
       <Masthead activeNav="admin" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} showAdminNav={true} />
-      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-8">
 
       <div
         className="rounded-lg border p-4 mb-6 flex flex-wrap items-center justify-between gap-3"

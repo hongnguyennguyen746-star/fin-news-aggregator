@@ -266,15 +266,15 @@ export function NewsBriefClient({
 
       <main
         id="main-content"
-        className="max-w-[1180px] mx-auto px-4 sm:px-6 pt-7 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-y-10 lg:gap-y-0 items-start"
+        className="w-full px-4 sm:px-6 lg:px-8 pt-6 pb-14 grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-[minmax(0,1fr)_610px] gap-y-10 lg:gap-y-0 items-start"
       >
         <h1 className="sr-only">
           {lang === "vi" ? "Bản tin vĩ mô Việt Nam" : "Vietnam Macro Briefing"}
         </h1>
 
-        {/* LEFT MAIN COLUMN (Bloomberg-style flat open editorial grid) */}
+        {/* LEFT MAIN COLUMN (Full-width broadsheet grid) */}
         <div
-          className="lg:col-span-8 lg:pr-8 lg:border-r min-w-0"
+          className="lg:col-span-8 2xl:col-span-1 lg:pr-7 lg:border-r min-w-0"
           style={{ borderColor: "var(--line)" }}
         >
           {visibleDaily.length === 0 ? (
@@ -319,7 +319,7 @@ export function NewsBriefClient({
                       src={heroItem.primary_image_url}
                       alt=""
                       priority
-                      className="w-full aspect-[16/9] max-h-[370px] object-cover object-top block"
+                      className="w-full aspect-[16/9] max-h-[430px] object-cover object-top block"
                     />
                   </Link>
                 ) : null}
@@ -362,11 +362,23 @@ export function NewsBriefClient({
             );
           })() : null}
 
-          {/* 2-Column Aligned Photo Grid (odd trailing item expands to horizontal split feature) */}
+          {/* Balanced Photo Grid: 2 cols on sm–1535px, 3 cols on 2xl >=1536px (zero orphan slots at any count) */}
           {photoStories.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-8 pb-7">
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-6 gap-x-6 gap-y-8 pb-7">
               {photoStories.map((item, idx) => {
-                const isOddLast = photoStories.length % 2 === 1 && idx === photoStories.length - 1;
+                const total = photoStories.length;
+                const isOddLast2 = total % 2 === 1 && idx === total - 1;
+                const rem3 = total % 3;
+                const isTrailing1Of3 = rem3 === 1 && idx === total - 1;
+                const isTrailing2Of3 = rem3 === 2 && idx >= total - 2;
+                const wideSpan = isTrailing1Of3
+                  ? "2xl:col-span-6"
+                  : isTrailing2Of3
+                    ? "2xl:col-span-3"
+                    : "2xl:col-span-2";
+                const smSpan = isOddLast2 ? "sm:col-span-2" : "";
+                const useSplitOnSm = isOddLast2 && !isTrailing2Of3;
+                const useSplitSmOnly = isOddLast2 && isTrailing2Of3;
                 const title = lang === "vi" ? item.title_vi : item.title_en;
                 const cat = resolveCategory(item.storyline_slug, item.title_vi || item.title_en);
                 const isTitleOnly = item.evidence_level === "title_only";
@@ -382,19 +394,23 @@ export function NewsBriefClient({
                 return (
                   <article
                     key={item.id}
-                    className={
-                      isOddLast
-                        ? "sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-3 items-start pb-5 border-b"
-                        : "flex flex-col pb-5 border-b"
-                    }
+                    className={`${smSpan} ${wideSpan} ${
+                      useSplitOnSm
+                        ? "grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-3 items-start pb-5 border-b"
+                        : useSplitSmOnly
+                          ? "grid grid-cols-1 sm:grid-cols-12 2xl:flex 2xl:flex-col gap-x-6 gap-y-3 2xl:gap-0 items-start 2xl:items-stretch pb-5 border-b"
+                          : "flex flex-col pb-5 border-b"
+                    }`}
                     style={{ borderColor: "var(--line)" }}
                   >
                     <Link
                       href={`/news/${encodeURIComponent(item.id)}`}
                       className={
-                        isOddLast
+                        useSplitOnSm
                           ? "sm:col-span-5 block overflow-clip"
-                          : "block mb-3 overflow-clip"
+                          : useSplitSmOnly
+                            ? "sm:col-span-5 2xl:w-full 2xl:mb-3 block overflow-clip"
+                            : "block mb-3 overflow-clip"
                       }
                       style={{ background: "var(--surface)" }}
                       tabIndex={-1}
@@ -407,7 +423,15 @@ export function NewsBriefClient({
                       />
                     </Link>
 
-                    <div className={isOddLast ? "sm:col-span-7 flex flex-col min-w-0 h-full" : "flex flex-col flex-1 min-w-0"}>
+                    <div
+                      className={
+                        useSplitOnSm
+                          ? "sm:col-span-7 flex flex-col min-w-0 h-full"
+                          : useSplitSmOnly
+                            ? "sm:col-span-7 flex flex-col flex-1 min-w-0 h-full 2xl:h-auto"
+                            : "flex flex-col flex-1 min-w-0"
+                      }
+                    >
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.05em] mb-1.5">
                         <button
                           type="button"
@@ -421,7 +445,7 @@ export function NewsBriefClient({
 
                       <h2
                         className={
-                          isOddLast
+                          useSplitOnSm
                             ? "text-[20px] leading-[1.3] tracking-[-0.015em] font-bold mb-2"
                             : "text-[17px] leading-[1.35] tracking-[-0.01em] font-bold mb-1.5"
                         }
@@ -438,7 +462,7 @@ export function NewsBriefClient({
                       {soWhat ? (
                         <p
                           className={
-                            isOddLast
+                            useSplitOnSm
                               ? "text-[14px] leading-[1.55] line-clamp-3 mb-3"
                               : "text-[13.5px] leading-[1.5] line-clamp-2 mb-2.5"
                           }
@@ -522,161 +546,169 @@ export function NewsBriefClient({
           ) : null}
         </div>
 
-        {/* RIGHT RAIL (Flat, hairline-ruled, Bloomberg Latest-style) */}
-        <aside className="lg:col-span-4 lg:pl-8 space-y-9 min-w-0">
-          {/* 1. MỚI NHẤT (Headline-only + red tabular timestamp gutter) */}
-          {latestRail.length > 0 ? (
-            <section>
-              <div
-                className="border-t-2 pt-3 mb-3 flex items-center gap-2"
-                style={{ borderColor: "var(--line-strong)" }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="inline-block w-2 h-2 rounded-full"
-                  style={{ background: "var(--urgent)" }}
-                />
-                <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--urgent)" }}>
-                  {lang === "vi" ? "Mới nhất" : "Latest"}
-                </h2>
-              </div>
+        {/* RIGHT NEWSROOM AREA: 1 rail on lg–1535px, 2 side-by-side rails on 2xl >=1536px */}
+        <aside className="lg:col-span-4 2xl:col-span-1 lg:pl-7 2xl:pl-0 grid grid-cols-1 2xl:grid-cols-[290px_320px] gap-y-8 2xl:gap-y-0 items-start min-w-0">
+          {/* MIDDLE RAIL: MỚI NHẤT, CẦN THEO DÕI TIẾP, CHỦ ĐỀ ĐANG NÓNG */}
+          <div
+            className="2xl:px-6 2xl:border-r space-y-8 min-w-0"
+            style={{ borderColor: "var(--line)" }}
+          >
+            {/* 1. MỚI NHẤT (Headline-only + red tabular timestamp gutter) */}
+            {latestRail.length > 0 ? (
+              <section>
+                <div
+                  className="border-t-2 pt-3 mb-3 flex items-center gap-2"
+                  style={{ borderColor: "var(--line-strong)" }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-block w-2 h-2 rounded-full"
+                    style={{ background: "var(--urgent)" }}
+                  />
+                  <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--urgent)" }}>
+                    {lang === "vi" ? "Mới nhất" : "Latest"}
+                  </h2>
+                </div>
 
-              <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
-                {latestRail.map((item) => {
-                  const title = lang === "vi" ? item.title_vi : item.title_en;
-                  const age = formatCompactAge(item.published_at, lang, serverNowMs);
-                  return (
-                    <li key={item.id} className="py-3 first:pt-1">
+                <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
+                  {latestRail.map((item) => {
+                    const title = lang === "vi" ? item.title_vi : item.title_en;
+                    const age = formatCompactAge(item.published_at, lang, serverNowMs);
+                    return (
+                      <li key={item.id} className="py-3 first:pt-1">
+                        <Link
+                          href={`/news/${encodeURIComponent(item.id)}`}
+                          className="flex items-baseline gap-3 group"
+                        >
+                          <span
+                            className="shrink-0 w-[34px] text-[12px] font-bold tabular-nums"
+                            style={{ color: "var(--urgent)" }}
+                          >
+                            {age || "—"}
+                          </span>
+                          <span
+                            className="text-[13.5px] leading-[1.4] font-semibold group-hover:underline line-clamp-3"
+                            style={{ color: "var(--ink)" }}
+                          >
+                            {title}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+
+            {/* 2. CẦN THEO DÕI TIẾP (Numbered editorial list, zero boxes) */}
+            {watchNextItems.length > 0 ? (
+              <section>
+                <h2
+                  className="border-t-2 pt-3 mb-3 text-[12px] font-bold uppercase tracking-[0.08em]"
+                  style={{ borderColor: "var(--line-strong)", color: "var(--ink)" }}
+                >
+                  {lang === "vi" ? "Cần theo dõi tiếp" : "Watch next"}
+                </h2>
+                <ol className="divide-y" style={{ borderColor: "var(--line)" }}>
+                  {watchNextItems.map((w, idx) => (
+                    <li key={idx} className="py-2.5 first:pt-1">
                       <Link
-                        href={`/news/${encodeURIComponent(item.id)}`}
+                        href={`/news/${encodeURIComponent(w.id)}`}
                         className="flex items-baseline gap-3 group"
                       >
                         <span
-                          className="shrink-0 w-[38px] text-[12px] font-bold tabular-nums"
-                          style={{ color: "var(--urgent)" }}
+                          className="shrink-0 w-[22px] text-[12px] font-bold tabular-nums"
+                          style={{ color: "var(--accent)" }}
                         >
-                          {age || "—"}
+                          {String(idx + 1).padStart(2, "0")}
                         </span>
                         <span
-                          className="text-[14px] leading-[1.4] font-semibold group-hover:underline line-clamp-3"
+                          className="text-[13px] leading-[1.45] group-hover:underline"
                           style={{ color: "var(--ink)" }}
                         >
-                          {title}
+                          {w.text}
                         </span>
                       </Link>
                     </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : null}
+                  ))}
+                </ol>
+              </section>
+            ) : null}
 
-          {/* 2. CỔ PHIẾU THEO DÕI (HOSE breadth + live VPS quotes + editable local watchlist) */}
-          <StockWatchlistRail
-            symbols={watchlist}
-            stocks={marketData?.stocks || []}
-            vnIndex={marketData?.indices.find((i) => i.code === "VNINDEX") || null}
-            hnxIndex={marketData?.indices.find((i) => i.code === "HNX") || null}
-            loading={marketLoading}
-            error={watchlistError}
-            lang={lang}
-            onAddSymbol={handleAddSymbol}
-            onRemoveSymbol={handleRemoveSymbol}
-            onResetWatchlist={() => {
-              setWatchlistError("");
-              persistWatchlist([...DEFAULT_WATCHLIST]);
-            }}
-            onRefresh={() => void loadMarket(watchlist)}
-          />
-
-          {/* 3. CẦN THEO DÕI TIẾP (Numbered editorial list, zero boxes) */}
-          {watchNextItems.length > 0 ? (
-            <section>
-              <h2
-                className="border-t-2 pt-3 mb-3 text-[12px] font-bold uppercase tracking-[0.08em]"
-                style={{ borderColor: "var(--line-strong)", color: "var(--ink)" }}
-              >
-                {lang === "vi" ? "Cần theo dõi tiếp" : "Watch next"}
-              </h2>
-              <ol className="divide-y" style={{ borderColor: "var(--line)" }}>
-                {watchNextItems.map((w, idx) => (
-                  <li key={idx} className="py-2.5 first:pt-1">
-                    <Link
-                      href={`/news/${encodeURIComponent(w.id)}`}
-                      className="flex items-baseline gap-3 group"
-                    >
-                      <span
-                        className="shrink-0 w-[24px] text-[12px] font-bold tabular-nums"
-                        style={{ color: "var(--accent)" }}
-                      >
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <span
-                        className="text-[13.5px] leading-[1.45] group-hover:underline"
-                        style={{ color: "var(--ink)" }}
-                      >
-                        {w.text}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ) : null}
-
-          {/* 3. CHỦ ĐỀ ĐANG NÓNG (1-line scannable rows + event counts) */}
-          {storylines.length > 0 ? (
-            <section>
-              <div
-                className="border-t-2 pt-3 mb-3 flex items-center justify-between"
-                style={{ borderColor: "var(--line-strong)" }}
-              >
-                <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
-                  {lang === "vi" ? "Chủ đề đang nóng" : "Tracked topics"}
-                </h2>
-                <Link
-                  href="/storylines"
-                  className="text-[12px] font-semibold hover:underline"
-                  style={{ color: "var(--accent)" }}
+            {/* 3. CHỦ ĐỀ ĐANG NÓNG (1-line scannable rows + event counts) */}
+            {storylines.length > 0 ? (
+              <section>
+                <div
+                  className="border-t-2 pt-3 mb-3 flex items-center justify-between"
+                  style={{ borderColor: "var(--line-strong)" }}
                 >
-                  {lang === "vi" ? "Tất cả" : "All"}
-                </Link>
-              </div>
-              <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
-                {storylines.slice(0, 6).map((s) => (
-                  <li key={s.slug} className="py-2.5 first:pt-1">
-                    <Link
-                      href={`/storylines/${encodeURIComponent(s.slug)}`}
-                      className="flex items-baseline justify-between gap-3 group"
-                    >
-                      <span
-                        className="text-[14px] font-semibold leading-[1.35] group-hover:underline"
-                        style={{ color: "var(--ink)" }}
+                  <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
+                    {lang === "vi" ? "Chủ đề đang nóng" : "Tracked topics"}
+                  </h2>
+                  <Link
+                    href="/storylines"
+                    className="text-[12px] font-semibold hover:underline"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    {lang === "vi" ? "Tất cả" : "All"}
+                  </Link>
+                </div>
+                <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
+                  {storylines.slice(0, 6).map((s) => (
+                    <li key={s.slug} className="py-2.5 first:pt-1">
+                      <Link
+                        href={`/storylines/${encodeURIComponent(s.slug)}`}
+                        className="flex items-baseline justify-between gap-3 group"
                       >
-                        {lang === "vi" ? s.title_vi : s.title_en}
-                      </span>
-                      <span
-                        className="shrink-0 text-[12px] font-bold tabular-nums"
-                        style={{ color: "var(--muted)" }}
-                      >
-                        {s.event_count}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+                        <span
+                          className="text-[13.5px] font-semibold leading-[1.35] group-hover:underline"
+                          style={{ color: "var(--ink)" }}
+                        >
+                          {lang === "vi" ? s.title_vi : s.title_en}
+                        </span>
+                        <span
+                          className="shrink-0 text-[12px] font-bold tabular-nums"
+                          style={{ color: "var(--muted)" }}
+                        >
+                          {s.event_count}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+
+          {/* FAR-RIGHT RAIL: VIDEO NỔI BẬT + CỔ PHIẾU THEO DÕI */}
+          <div className="2xl:pl-6 space-y-8 min-w-0">
+            <VideoSection data={videosData} loading={videosLoading} lang={lang} />
+
+            <StockWatchlistRail
+              symbols={watchlist}
+              stocks={marketData?.stocks || []}
+              vnIndex={marketData?.indices.find((i) => i.code === "VNINDEX") || null}
+              hnxIndex={marketData?.indices.find((i) => i.code === "HNX") || null}
+              loading={marketLoading}
+              error={watchlistError}
+              lang={lang}
+              onAddSymbol={handleAddSymbol}
+              onRemoveSymbol={handleRemoveSymbol}
+              onResetWatchlist={() => {
+                setWatchlistError("");
+                persistWatchlist([...DEFAULT_WATCHLIST]);
+              }}
+              onRefresh={() => void loadMarket(watchlist)}
+            />
+          </div>
         </aside>
       </main>
-
-      <VideoSection data={videosData} loading={videosLoading} lang={lang} />
 
       <footer
         className="w-full border-t"
         style={{ borderColor: "var(--line)", color: "var(--muted)" }}
       >
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-3 text-[12px]">
           <span>
             <strong style={{ color: "var(--ink)" }}>FinBrief</strong> —{" "}
             {lang === "vi"

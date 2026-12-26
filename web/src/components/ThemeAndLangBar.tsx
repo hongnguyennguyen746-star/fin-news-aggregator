@@ -129,7 +129,7 @@ export function Masthead({
         className="w-full border-b"
         style={{ backgroundColor: "#0B0D12", color: "#FFFFFF", borderColor: "var(--masthead-border)" }}
       >
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 h-[52px] flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-[52px] flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-3 min-w-0">
             <Link
               href="/"
@@ -206,7 +206,7 @@ export function Masthead({
 
       {/* Tier 2: Solid Opaque Category & Primary Navigation Strip */}
       <div className="w-full border-b surface-bar">
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="w-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
           {showCategoryStrip && onSelectCategory ? (
             <nav
               aria-label={lang === "vi" ? "Chuyên mục" : "Categories"}
@@ -289,7 +289,7 @@ export function Masthead({
         <div
           className="w-full border-b surface-bar"
         >
-          <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-3">
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-3">
             <label htmlFor="masthead-search" className="sr-only">
               {lang === "vi" ? "Tìm kiếm bản tin" : "Search briefing"}
             </label>

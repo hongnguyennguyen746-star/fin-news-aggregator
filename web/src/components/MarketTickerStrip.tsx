@@ -25,7 +25,7 @@ export function MarketTickerStrip({
       style={{ background: "#12161F", borderColor: "#1E2430", color: "#E8ECF3" }}
       aria-label={lang === "vi" ? "Chỉ số thị trường và vĩ mô toàn cầu" : "Market and global macro indices"}
     >
-      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 min-h-[36px] flex items-center justify-between gap-2">
+      <div className="w-full px-4 sm:px-6 lg:px-8 min-h-[36px] flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1.5 min-w-0">
           {!hasAny ? (
             <span className="text-[11.5px] text-[#9BA4B5] whitespace-nowrap">
@@ -103,8 +103,8 @@ export function MarketTickerStrip({
         </div>
 
         {updatedAt ? (
-          <span className="hidden xl:inline shrink-0 text-[11px] text-[#9BA4B5] tabular-nums whitespace-nowrap">
-            {updatedAt.slice(-5)}
+          <span className="hidden md:inline shrink-0 text-[11px] text-[#9BA4B5] tabular-nums whitespace-nowrap">
+            {updatedAt.slice(-5)} · VNDirect · VPS · Yahoo
           </span>
         ) : null}
       </div>

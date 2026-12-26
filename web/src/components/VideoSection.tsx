@@ -22,44 +22,41 @@ export function VideoSection({
   const unavailable = data?.unavailableChannels || [];
 
   return (
-    <section
-      className="max-w-[1180px] mx-auto px-4 sm:px-6 pb-16"
-      aria-label={lang === "vi" ? "Video nổi bật" : "Featured videos"}
-    >
+    <section aria-label={lang === "vi" ? "Video nổi bật" : "Featured videos"}>
       <div
-        className="border-t-2 pt-3 mb-5 flex items-baseline justify-between gap-4"
+        className="border-t-2 pt-3 mb-3 flex items-baseline justify-between gap-2"
         style={{ borderColor: "var(--line-strong)" }}
       >
-        <h2 className="text-[13px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
+        <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
           {lang === "vi" ? "Video nổi bật" : "Featured videos"}
         </h2>
-        <span className="text-[12px]" style={{ color: "var(--muted)" }}>
-          VTV24 · TCBS · CNBC TV
+        <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+          VTV24 · TCBS · CNBC
         </span>
       </div>
 
       {loading && items.length === 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[0, 1, 2, 3].map((n) => (
-            <div key={n} className="aspect-[16/9]" style={{ background: "var(--surface)" }} />
+        <div className="space-y-4">
+          {[0, 1].map((n) => (
+            <div key={n} className="aspect-[16/9] w-full" style={{ background: "var(--surface)" }} />
           ))}
         </div>
       ) : items.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-6">
+        <div className="divide-y" style={{ borderColor: "var(--line)" }}>
           {items.map((video) => (
-            <article key={`${video.channelKey}-${video.id}`} className="flex flex-col min-w-0 group">
+            <article key={`${video.channelKey}-${video.id}`} className="py-3.5 first:pt-1 flex flex-col min-w-0 group">
               <a
                 href={video.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative block mb-2.5 overflow-clip aspect-[16/9]"
+                className="relative block mb-2 overflow-clip aspect-[16/9] w-full"
                 style={{ background: "var(--surface)" }}
                 aria-label={`${video.channelName}: ${video.title}`}
               >
                 <NewsThumbnail
-                  src={video.thumbnailUrl}
+                  src={video.thumbnailUrl.replace("/hqdefault.jpg", "/mqdefault.jpg")}
                   alt=""
-                  className="w-full h-full object-cover block"
+                  className="absolute inset-0 w-full h-full object-cover block"
                 />
                 <span
                   aria-hidden="true"
@@ -70,7 +67,7 @@ export function VideoSection({
                 </span>
               </a>
 
-              <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.05em] mb-1">
+              <div className="flex items-center gap-2 text-[10.5px] uppercase tracking-[0.05em] mb-1">
                 <span className="font-bold" style={{ color: "var(--urgent)" }}>
                   {video.channelName}
                 </span>
@@ -81,7 +78,7 @@ export function VideoSection({
                 ) : null}
               </div>
 
-              <h3 className="text-[14.5px] leading-[1.35] font-bold">
+              <h3 className="text-[13.5px] leading-[1.35] font-bold">
                 <a
                   href={video.url}
                   target="_blank"
@@ -99,13 +96,13 @@ export function VideoSection({
 
       {unavailable.length > 0 ? (
         <p
-          className="mt-4 pt-3 border-t text-[12px] flex flex-wrap items-center gap-x-2 gap-y-1"
+          className="mt-3 pt-2.5 border-t text-[11.5px] flex flex-wrap items-center gap-x-2 gap-y-1"
           style={{ borderColor: "var(--line)", color: "var(--muted)" }}
         >
           <span>
             {lang === "vi"
-              ? "Tạm chưa tải được video tự động. Mở nhanh:"
-              : "Auto video feed temporarily unavailable. Open directly:"}
+              ? "Tạm chưa tải được video:"
+              : "Temporarily unavailable:"}
           </span>
           {unavailable.map((ch) => (
             <a
