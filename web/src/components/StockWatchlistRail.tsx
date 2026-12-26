@@ -79,15 +79,22 @@ export function StockWatchlistRail({
       aria-label={lang === "vi" ? "Cổ phiếu theo dõi" : "Stock watchlist"}
     >
       <div
-        className="pb-2.5 mb-2.5 border-b-2 flex items-center justify-between gap-2"
-        style={{ borderColor: "var(--accent-amber)" }}
+        className="watchlist-header-bar pb-2.5 mb-2.5 border-b-2 flex items-center justify-between gap-2"
       >
-        <div className="flex items-baseline gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            aria-hidden="true"
+            className="emerald-dot-pulse inline-block w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: "var(--positive)" }}
+          />
           <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
             {lang === "vi" ? "Cổ phiếu theo dõi" : "Watchlist"}
           </h2>
-          <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-            {lang === "vi" ? "nghìn đồng" : "k VND"}
+          <span
+            className="text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase"
+            style={{ backgroundColor: "var(--amber-bg)", color: "var(--amber-ink)" }}
+          >
+            {lang === "vi" ? "nghìn đ" : "k VND"}
           </span>
         </div>
 
@@ -162,33 +169,48 @@ export function StockWatchlistRail({
             : "No tickers yet. Add one below to track."}
         </p>
       ) : (
-        <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
+        <ul className="space-y-1">
           {symbols.map((sym) => {
             const q = bySym.get(sym);
             const up = q ? q.change > 0 : false;
             const down = q ? q.change < 0 : false;
-            const tone = up ? "var(--positive)" : down ? "var(--negative)" : "var(--muted)";
+            const pillClass = up ? "stock-pill-up" : down ? "stock-pill-down" : "stock-pill-flat";
+            const barColor = up ? "var(--positive)" : down ? "var(--negative)" : "var(--muted)";
+            const priceColor = up ? "var(--positive-ink)" : down ? "var(--negative-ink)" : "var(--ink)";
+            const arrowClass = up ? "stock-arrow stock-arrow-up" : down ? "stock-arrow stock-arrow-down" : "stock-arrow";
             const arrow = up ? "▲" : down ? "▼" : "—";
             const sign = up ? "+" : "";
 
             return (
               <li
                 key={sym}
-                className={`py-2 px-1 -mx-1 flex items-center justify-between gap-2 text-[13px] tabular-nums ${flashes[sym] || ""}`}
+                className={`stock-row py-1.5 px-1.5 -mx-1.5 flex items-center justify-between gap-1.5 text-[13px] tabular-nums ${flashes[sym] || ""}`}
               >
-                <span className="font-bold tracking-[0.02em] w-[52px] shrink-0" style={{ color: "var(--ink)" }}>
+                <span
+                  className="font-bold tracking-[0.03em] text-[12px] pl-2 pr-1.5 py-0.5 rounded shrink-0"
+                  style={{
+                    color: "var(--ink)",
+                    backgroundColor: "var(--surface-subtle)",
+                    borderLeft: `3px solid ${barColor}`,
+                  }}
+                >
                   {sym}
                 </span>
 
                 {q ? (
                   <>
-                    <span className="font-semibold text-right flex-1" style={{ color: "var(--ink)" }}>
+                    <span className="font-bold text-right flex-1 text-[13px]" style={{ color: priceColor }}>
                       {q.price.toFixed(2)}
                     </span>
-                    <span className="font-semibold text-right whitespace-nowrap shrink-0 text-[12px]" style={{ color: tone }}>
-                      {arrow} {sign}
-                      {q.change.toFixed(2)} ({sign}
-                      {q.pctChange.toFixed(2)}%)
+                    <span
+                      className={`font-bold text-right whitespace-nowrap shrink-0 text-[11px] px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${pillClass}`}
+                    >
+                      <span className={arrowClass} aria-hidden="true">{arrow}</span>
+                      <span>
+                        {sign}
+                        {q.change.toFixed(2)} ({sign}
+                        {q.pctChange.toFixed(2)}%)
+                      </span>
                     </span>
                   </>
                 ) : (

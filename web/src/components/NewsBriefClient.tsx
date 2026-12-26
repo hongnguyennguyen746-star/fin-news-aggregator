@@ -266,7 +266,7 @@ export function NewsBriefClient({
 
       <main
         id="main-content"
-        className="w-full px-4 sm:px-6 lg:px-8 pt-6 pb-14 grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-[minmax(0,1fr)_630px] gap-y-8 lg:gap-y-0 items-start"
+        className="w-full px-4 sm:px-6 lg:px-8 pt-6 pb-14 grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-[minmax(0,1fr)_650px] gap-y-8 lg:gap-y-0 items-start"
       >
         <h1 className="sr-only">
           {lang === "vi" ? "Bản tin vĩ mô Việt Nam" : "Vietnam Macro Briefing"}
@@ -304,7 +304,7 @@ export function NewsBriefClient({
                 {heroItem.primary_image_url ? (
                   <Link
                     href={`/news/${encodeURIComponent(heroItem.id)}`}
-                    className="relative block overflow-clip"
+                    className="thumb-frame relative block overflow-clip"
                     style={{ background: "var(--surface-subtle)" }}
                     tabIndex={-1}
                     aria-hidden="true"
@@ -317,14 +317,14 @@ export function NewsBriefClient({
                     />
                     <div
                       className="pointer-events-none absolute inset-x-0 bottom-0 h-24"
-                      style={{ background: "linear-gradient(to top, rgba(11, 25, 44, 0.42), transparent)" }}
+                      style={{ background: "linear-gradient(to top, rgba(11, 25, 44, 0.45), transparent)" }}
                     />
                   </Link>
                 ) : null}
 
                 <div className="p-5 sm:p-6">
                   <div className="flex flex-wrap items-center gap-2 mb-2.5">
-                    <span className="amber-badge inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-[0.06em]">
+                    <span className="amber-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-[0.06em]">
                       {lang === "vi" ? "Tiêu điểm" : "Featured"}
                     </span>
                     <button
@@ -334,7 +334,10 @@ export function NewsBriefClient({
                     >
                       {lang === "vi" ? cat.vi : cat.en}
                     </button>
-                    <span className="text-[12px] font-medium tabular-nums ml-auto" style={{ color: "var(--muted)" }}>
+                    <span
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium tabular-nums ml-auto"
+                      style={{ background: "var(--surface-subtle)", color: "var(--muted)" }}
+                    >
                       {heroItem.primary_source_name}
                       {rel ? ` · ${rel}` : ""}
                     </span>
@@ -395,7 +398,7 @@ export function NewsBriefClient({
                 return (
                   <article
                     key={item.id}
-                    className={`editorial-card news-card reveal-item overflow-clip ${smSpan} ${wideSpan} ${
+                    className={`editorial-card news-card reveal-item overflow-clip relative ${smSpan} ${wideSpan} ${
                       useSplitOnSm
                         ? "grid grid-cols-1 sm:grid-cols-12 items-stretch"
                         : useSplitSmOnly
@@ -404,14 +407,15 @@ export function NewsBriefClient({
                     }`}
                     style={{ animationDelay: `${Math.min(idx + 1, 6) * 55}ms` }}
                   >
+                    <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] z-10 ${cat.barClass}`} />
                     <Link
                       href={`/news/${encodeURIComponent(item.id)}`}
                       className={
                         useSplitOnSm
-                          ? "sm:col-span-5 block overflow-clip"
+                          ? "thumb-frame sm:col-span-5 block overflow-clip"
                           : useSplitSmOnly
-                            ? "sm:col-span-5 2xl:w-full block overflow-clip"
-                            : "block overflow-clip"
+                            ? "thumb-frame sm:col-span-5 2xl:w-full block overflow-clip"
+                            : "thumb-frame block overflow-clip"
                       }
                       style={{ background: "var(--surface-subtle)" }}
                       tabIndex={-1}
@@ -546,7 +550,7 @@ export function NewsBriefClient({
         </div>
 
         {/* RIGHT NEWSROOM AREA: elevated panel cards */}
-        <aside className="lg:col-span-4 2xl:col-span-1 lg:pl-0 2xl:pl-0 grid grid-cols-1 2xl:grid-cols-[295px_315px] gap-5 items-start min-w-0">
+        <aside className="lg:col-span-4 2xl:col-span-1 lg:pl-0 2xl:pl-0 grid grid-cols-1 2xl:grid-cols-[295px_335px] gap-5 items-start min-w-0">
           {/* MIDDLE RAIL: MỚI NHẤT, CẦN THEO DÕI TIẾP, CHỦ ĐỀ ĐANG NÓNG */}
           <div className="space-y-5 min-w-0">
             {/* 1. MỚI NHẤT */}
@@ -566,20 +570,17 @@ export function NewsBriefClient({
                   </h2>
                 </div>
 
-                <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
+                <ul className="space-y-1">
                   {latestRail.map((item) => {
                     const title = lang === "vi" ? item.title_vi : item.title_en;
                     const age = formatCompactAge(item.published_at, lang, serverNowMs);
                     return (
-                      <li key={item.id} className="editorial-card py-2.5 first:pt-1.5">
+                      <li key={item.id} className="editorial-card rail-row-urgent">
                         <Link
                           href={`/news/${encodeURIComponent(item.id)}`}
-                          className="flex items-baseline gap-3 group"
+                          className="flex items-start gap-2.5 px-2 py-2.5 group"
                         >
-                          <span
-                            className="shrink-0 w-[30px] text-[11.5px] font-bold tabular-nums"
-                            style={{ color: "var(--urgent)" }}
-                          >
+                          <span className="age-pill shrink-0 tabular-nums mt-0.5">
                             {age || "—"}
                           </span>
                           <span
@@ -605,17 +606,14 @@ export function NewsBriefClient({
                 >
                   {lang === "vi" ? "Cần theo dõi tiếp" : "Watch next"}
                 </h2>
-                <ol className="divide-y" style={{ borderColor: "var(--line)" }}>
+                <ol className="space-y-1">
                   {watchNextItems.map((w, idx) => (
-                    <li key={idx} className="editorial-card py-2.5 first:pt-1.5">
+                    <li key={idx} className="editorial-card rail-row-teal">
                       <Link
                         href={`/news/${encodeURIComponent(w.id)}`}
-                        className="flex items-baseline gap-2.5 group"
+                        className="flex items-start gap-2.5 px-2 py-2.5 group"
                       >
-                        <span
-                          className="shrink-0 w-[22px] text-[11.5px] font-bold tabular-nums"
-                          style={{ color: "var(--accent)" }}
-                        >
+                        <span className="num-badge shrink-0 tabular-nums mt-0.5">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <span

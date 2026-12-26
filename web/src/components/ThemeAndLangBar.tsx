@@ -24,11 +24,12 @@ export function useLangAndTheme() {
     const onStorage = (e: StorageEvent) => {
       if (e.key === "finbrief_scheme") {
         const meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) {
-          meta.setAttribute(
-            "content",
-            e.newValue === "light" || e.newValue === "dark" ? e.newValue : "light dark"
-          );
+        if (e.newValue === "light" || e.newValue === "dark") {
+          document.documentElement.dataset.theme = e.newValue;
+          if (meta) meta.setAttribute("content", e.newValue);
+        } else {
+          delete document.documentElement.dataset.theme;
+          if (meta) meta.setAttribute("content", "light dark");
         }
       }
       if (e.key === "finbrief_lang" && (e.newValue === "vi" || e.newValue === "en")) {
@@ -52,14 +53,19 @@ export function useLangAndTheme() {
 
   const toggleTheme = () => {
     const meta = document.querySelector('meta[name="color-scheme"]');
-    if (!meta) return;
     const osDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const currentMeta = meta.getAttribute("content");
-    const currentlyDark = currentMeta === "dark" || (currentMeta !== "light" && osDark);
+    const explicit = document.documentElement.dataset.theme;
+    const currentlyDark = explicit === "dark" || (explicit !== "light" && osDark);
     const target = currentlyDark ? "light" : "dark";
     const matchesOs = (target === "dark") === osDark;
 
-    meta.setAttribute("content", matchesOs ? "light dark" : target);
+    if (matchesOs) {
+      delete document.documentElement.dataset.theme;
+      if (meta) meta.setAttribute("content", "light dark");
+    } else {
+      document.documentElement.dataset.theme = target;
+      if (meta) meta.setAttribute("content", target);
+    }
     try {
       if (matchesOs) {
         window.localStorage.removeItem("finbrief_scheme");

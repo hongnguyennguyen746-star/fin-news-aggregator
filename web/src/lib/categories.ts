@@ -12,16 +12,17 @@ export interface CategoryDef {
   vi: string;
   en: string;
   pillClass: string;
+  barClass: string;
 }
 
 export const CATEGORIES: CategoryDef[] = [
-  { id: "all", vi: "Tất cả", en: "All", pillClass: "cat-macro" },
-  { id: "macro", vi: "Vĩ mô", en: "Macro", pillClass: "cat-macro" },
-  { id: "banking", vi: "Ngân hàng & Tiền tệ", en: "Banking & Monetary", pillClass: "cat-banking" },
-  { id: "fiscal", vi: "Tài chính công", en: "Fiscal Policy", pillClass: "cat-fiscal" },
-  { id: "trade_fdi", vi: "Thương mại & FDI", en: "Trade & FDI", pillClass: "cat-trade_fdi" },
-  { id: "markets", vi: "Chứng khoán & Dòng vốn", en: "Markets & Flows", pillClass: "cat-markets" },
-  { id: "global", vi: "Tài chính quốc tế", en: "Global Finance", pillClass: "cat-global" },
+  { id: "all", vi: "Tất cả", en: "All", pillClass: "cat-macro", barClass: "cat-bar-macro" },
+  { id: "macro", vi: "Vĩ mô", en: "Macro", pillClass: "cat-macro", barClass: "cat-bar-macro" },
+  { id: "banking", vi: "Ngân hàng & Tiền tệ", en: "Banking & Monetary", pillClass: "cat-banking", barClass: "cat-bar-banking" },
+  { id: "fiscal", vi: "Tài chính công", en: "Fiscal Policy", pillClass: "cat-fiscal", barClass: "cat-bar-fiscal" },
+  { id: "trade_fdi", vi: "Thương mại & FDI", en: "Trade & FDI", pillClass: "cat-trade_fdi", barClass: "cat-bar-trade_fdi" },
+  { id: "markets", vi: "Chứng khoán & Dòng vốn", en: "Markets & Flows", pillClass: "cat-markets", barClass: "cat-bar-markets" },
+  { id: "global", vi: "Tài chính quốc tế", en: "Global Finance", pillClass: "cat-global", barClass: "cat-bar-global" },
 ];
 
 const SLUG_TO_CATEGORY: Record<string, CategoryId> = {

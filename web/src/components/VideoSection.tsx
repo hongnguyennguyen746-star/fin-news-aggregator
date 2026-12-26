@@ -53,7 +53,7 @@ export function VideoSection({
                 href={video.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative block mb-2 rounded-lg overflow-clip aspect-[16/9] w-full"
+                className="thumb-frame relative block mb-2 rounded-lg overflow-clip aspect-[16/9] w-full"
                 style={{ background: "var(--surface-subtle)" }}
                 aria-label={`${video.channelName}: ${video.title}`}
               >

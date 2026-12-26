@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
 };
 
-const COLOR_SCHEME_INIT = `try{var m=document.querySelector('meta[name="color-scheme"]');if(m){var v=localStorage.getItem('finbrief_scheme');m.content=(v==='light'||v==='dark')?v:'light dark';}}catch(e){}`;
+const COLOR_SCHEME_INIT = `try{var m=document.querySelector('meta[name="color-scheme"]');var v=localStorage.getItem('finbrief_scheme');if(v==='light'||v==='dark'){document.documentElement.dataset.theme=v;if(m)m.content=v;}else{delete document.documentElement.dataset.theme;if(m)m.content='light dark';}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
