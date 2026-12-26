@@ -36,6 +36,19 @@ const CHANNELS: ChannelDef[] = [
       "kinh tế",
       "vàng",
       "lạm phát",
+      "thuế",
+      "tín dụng",
+      "bất động sản",
+      "xuất khẩu",
+      "nhập khẩu",
+      "đầu tư",
+      "xăng dầu",
+      "gdp",
+      "cpi",
+      "ngân sách",
+      "thị trường",
+      "doanh nghiệp",
+      "fdi",
     ],
     limit: 2,
   },
@@ -110,9 +123,10 @@ function parseYouTubeRss(xml: string, ch: ChannelDef): VideoItem[] {
 
 async function fetchChannelViaApi(ch: ChannelDef, apiKey: string): Promise<VideoItem[]> {
   const uploadsId = `UU${ch.channelId.slice(2)}`;
+  const maxResults = ch.key === "vtv24" ? 35 : 15;
   const url =
     `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet` +
-    `&playlistId=${encodeURIComponent(uploadsId)}&maxResults=15&key=${encodeURIComponent(apiKey)}`;
+    `&playlistId=${encodeURIComponent(uploadsId)}&maxResults=${maxResults}&key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
     headers: { "User-Agent": UA, Accept: "application/json" },
     signal: AbortSignal.timeout(8000),
