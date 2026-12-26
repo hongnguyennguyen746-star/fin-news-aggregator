@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import NumberFlow from "@number-flow/react";
 import { RefreshCw, X } from "lucide-react";
 import { DEFAULT_WATCHLIST, MAX_WATCHLIST_SYMBOLS, type MarketIndexQuote, type StockQuote } from "@/lib/market";
+import {
+  InlineSparkline,
+  LightweightMiniChart,
+  type StockHistoryPoint,
+} from "./StockMiniChart";
 
 export function StockWatchlistRail({
   symbols,
@@ -33,6 +39,35 @@ export function StockWatchlistRail({
   const [submitting, setSubmitting] = useState(false);
   const [flashes, setFlashes] = useState<Record<string, "flash-up" | "flash-down">>({});
   const prevPricesRef = useRef<Map<string, number>>(new Map());
+  const [historyMap, setHistoryMap] = useState<Record<string, StockHistoryPoint[]>>({});
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [hoveredSym, setHoveredSym] = useState<string | null>(null);
+  const [pinnedSym, setPinnedSym] = useState<string | null>(null);
+  const fetchedSymsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const missing = symbols.filter((s) => !fetchedSymsRef.current.has(s));
+    if (missing.length === 0) return;
+    let active = true;
+    setHistoryLoading(true);
+    (async () => {
+      try {
+        const res = await fetch(`/api/market/history?symbols=${encodeURIComponent(missing.join(","))}`);
+        if (!res.ok) return;
+        const json = (await res.json()) as { history?: Record<string, StockHistoryPoint[]> };
+        if (!active || !json.history) return;
+        for (const s of missing) fetchedSymsRef.current.add(s);
+        setHistoryMap((prev) => ({ ...prev, ...json.history }));
+      } catch {
+        // Keep honest empty history on network failure.
+      } finally {
+        if (active) setHistoryLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [symbols]);
 
   useEffect(() => {
     const prev = prevPricesRef.current;
@@ -117,7 +152,12 @@ export function StockWatchlistRail({
               <span>
                 {lang === "vi" ? "GTGD:" : "Val:"}{" "}
                 <strong style={{ color: "var(--ink)" }}>
-                  {Math.round(liquidityBil).toLocaleString("en-US")} {lang === "vi" ? "tỷ" : "B"}
+                  <NumberFlow
+                    value={Math.round(liquidityBil)}
+                    locales="en-US"
+                    respectMotionPreference
+                  />{" "}
+                  {lang === "vi" ? "tỷ" : "B"}
                 </strong>
               </span>
             ) : null}
@@ -131,7 +171,12 @@ export function StockWatchlistRail({
             <div className="mt-1.5 flex items-center justify-between" style={{ color: "var(--muted)" }}>
               <span>HNX-INDEX</span>
               <span className="font-semibold" style={{ color: "var(--ink)" }}>
-                {hnxIndex.close.toFixed(2)}{" "}
+                <NumberFlow
+                  value={hnxIndex.close}
+                  locales="en-US"
+                  format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  respectMotionPreference
+                />{" "}
                 <span
                   style={{
                     color:
@@ -142,8 +187,19 @@ export function StockWatchlistRail({
                           : "var(--muted)",
                   }}
                 >
-                  ({hnxIndex.change > 0 ? "+" : ""}
-                  {hnxIndex.pctChange.toFixed(2)}%)
+                  (
+                  <NumberFlow
+                    value={hnxIndex.pctChange}
+                    locales="en-US"
+                    format={{
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                      signDisplay: "exceptZero",
+                    }}
+                    suffix="%"
+                    respectMotionPreference
+                  />
+                  )
                 </span>
               </span>
             </div>
@@ -165,52 +221,116 @@ export function StockWatchlistRail({
             const down = q ? q.change < 0 : false;
             const changeColor = up ? "var(--positive)" : down ? "var(--negative)" : "var(--muted)";
             const arrow = up ? "▲" : down ? "▼" : "—";
-            const sign = up ? "+" : "";
+            const pts = historyMap[sym] || [];
+            const isHoverOpen = hoveredSym === sym;
+            const isPinnedOpen = pinnedSym === sym;
 
             return (
               <li
                 key={sym}
-                className={`stock-row py-2 px-1 -mx-1 flex items-center justify-between gap-2 text-[13px] tabular-nums ${flashes[sym] || ""}`}
+                className={`stock-row relative py-2 px-1 -mx-1 text-[13px] tabular-nums ${flashes[sym] || ""}`}
+                onMouseEnter={() => setHoveredSym(sym)}
+                onMouseLeave={() => setHoveredSym((cur) => (cur === sym ? null : cur))}
+                onFocus={() => setHoveredSym(sym)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setHoveredSym((cur) => (cur === sym ? null : cur));
+                  }
+                }}
               >
-                <span
-                  className="font-bold tracking-[0.03em] text-[13px] w-12 shrink-0"
-                  style={{ color: "var(--ink)" }}
-                >
-                  {sym}
-                </span>
+                <div className="flex items-center justify-between gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPinnedSym((cur) => (cur === sym ? null : sym))}
+                    aria-expanded={isPinnedOpen}
+                    aria-label={
+                      lang === "vi"
+                        ? `Xem biểu đồ mini ${sym}`
+                        : `Toggle mini chart for ${sym}`
+                    }
+                    className="font-bold tracking-[0.03em] text-[13px] w-11 text-left shrink-0 cursor-pointer hover:underline"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    {sym}
+                  </button>
 
-                {q ? (
-                  <>
-                    <span className="font-semibold text-right flex-1 text-[13px]" style={{ color: "var(--ink)" }}>
-                      {q.price.toFixed(2)}
-                    </span>
-                    <span
-                      className="font-semibold text-right whitespace-nowrap shrink-0 text-[12px] inline-flex items-center gap-1"
-                      style={{ color: changeColor }}
-                    >
-                      <span aria-hidden="true" className="text-[10px]">{arrow}</span>
-                      <span>
-                        {sign}
-                        {q.change.toFixed(2)} ({sign}
-                        {q.pctChange.toFixed(2)}%)
+                  <InlineSparkline points={pts} />
+
+                  {q ? (
+                    <>
+                      <span className="font-semibold text-right flex-1 text-[13px]" style={{ color: "var(--ink)" }}>
+                        <NumberFlow
+                          value={q.price}
+                          locales="en-US"
+                          format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                          respectMotionPreference
+                        />
                       </span>
+                      <span
+                        className="font-semibold text-right whitespace-nowrap shrink-0 text-[11.5px] inline-flex items-baseline gap-0.5"
+                        style={{ color: changeColor }}
+                      >
+                        <span aria-hidden="true" className="text-[9.5px]">{arrow}</span>
+                        <NumberFlow
+                          value={q.pctChange}
+                          locales="en-US"
+                          format={{
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                            signDisplay: "exceptZero",
+                          }}
+                          suffix="%"
+                          respectMotionPreference
+                        />
+                      </span>
+                    </>
+                  ) : (
+                    <span className="flex-1 text-right text-[12px]" style={{ color: "var(--muted)" }}>
+                      {loading ? "…" : "—"}
                     </span>
-                  </>
-                ) : (
-                  <span className="flex-1 text-right text-[12px]" style={{ color: "var(--muted)" }}>
-                    {loading ? "…" : "—"}
-                  </span>
-                )}
+                  )}
 
-                <button
-                  type="button"
-                  onClick={() => onRemoveSymbol(sym)}
-                  aria-label={lang === "vi" ? `Bỏ mã ${sym}` : `Remove ${sym}`}
-                  className="inline-flex items-center justify-center min-w-[28px] min-h-[28px] cursor-pointer hover:opacity-100 opacity-55 shrink-0"
-                  style={{ color: "var(--muted)" }}
-                >
-                  <X size={13} aria-hidden="true" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (pinnedSym === sym) setPinnedSym(null);
+                      onRemoveSymbol(sym);
+                    }}
+                    aria-label={lang === "vi" ? `Bỏ mã ${sym}` : `Remove ${sym}`}
+                    className="inline-flex items-center justify-center min-w-[26px] min-h-[26px] cursor-pointer hover:opacity-100 opacity-55 shrink-0"
+                    style={{ color: "var(--muted)" }}
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* Desktop hover / focus floating chart (positioned cleanly to the left of the rail) */}
+                {isHoverOpen && !isPinnedOpen ? (
+                  <div
+                    className="hidden lg:block absolute right-full top-1/2 -translate-y-1/2 mr-3 z-40 w-[280px] pointer-events-none"
+                    role="region"
+                    aria-label={`${sym} mini chart`}
+                  >
+                    <LightweightMiniChart
+                      symbol={sym}
+                      points={pts}
+                      loading={historyLoading}
+                      lang={lang}
+                    />
+                  </div>
+                ) : null}
+
+                {/* Click/tap expanded inline chart (works smoothly on mobile & desktop) */}
+                {isPinnedOpen ? (
+                  <div className="mt-2" role="region" aria-label={`${sym} mini chart`}>
+                    <LightweightMiniChart
+                      symbol={sym}
+                      points={pts}
+                      loading={historyLoading}
+                      lang={lang}
+                    />
+                  </div>
+                ) : null}
               </li>
             );
           })}

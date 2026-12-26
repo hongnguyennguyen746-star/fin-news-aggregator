@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Moon, Search, Sun, X } from "lucide-react";
 import { CATEGORIES, type CategoryId } from "@/lib/categories";
 
@@ -92,6 +92,36 @@ export function Masthead({
   onSearchChange?: (q: string) => void;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  const showCategoryStrip = activeNav === "brief" && Boolean(onSelectCategory);
+
+  useLayoutEffect(() => {
+    if (!showCategoryStrip || !selectedCategory) return;
+    const navEl = navRef.current;
+    const activeBtn = tabRefs.current[selectedCategory];
+    if (!navEl || !activeBtn) return;
+
+    const measure = () => {
+      setIndicator({
+        left: activeBtn.offsetLeft,
+        width: activeBtn.offsetWidth,
+        ready: true,
+      });
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(navEl);
+    ro.observe(activeBtn);
+    return () => ro.disconnect();
+  }, [showCategoryStrip, selectedCategory, lang]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -112,8 +142,6 @@ export function Masthead({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [searchOpen, onSearchChange]);
-
-  const showCategoryStrip = activeNav === "brief" && Boolean(onSelectCategory);
 
   return (
     <header
@@ -204,21 +232,24 @@ export function Masthead({
         <div className="w-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
           {showCategoryStrip && onSelectCategory ? (
             <nav
+              ref={navRef}
               aria-label={lang === "vi" ? "Chuyên mục" : "Categories"}
-              className="flex-1 flex items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar min-w-0"
+              className="relative flex-1 flex items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar min-w-0"
             >
               {CATEGORIES.map((cat) => {
                 const active = selectedCategory === cat.id;
                 return (
                   <button
                     key={cat.id}
+                    ref={(el) => {
+                      tabRefs.current[cat.id] = el;
+                    }}
                     type="button"
                     onClick={() => onSelectCategory(cat.id)}
                     aria-pressed={active}
-                    className="shrink-0 min-h-[44px] px-2.5 sm:px-3 text-[13px] whitespace-nowrap border-b-[2.5px] cursor-pointer transition-colors"
+                    className="relative shrink-0 min-h-[44px] px-2.5 sm:px-3 text-[13px] whitespace-nowrap cursor-pointer transition-colors"
                     style={{
                       color: active ? "var(--accent)" : "var(--muted)",
-                      borderColor: active ? "var(--accent)" : "transparent",
                       fontWeight: active ? 700 : 500,
                     }}
                   >
@@ -226,6 +257,17 @@ export function Masthead({
                   </button>
                 );
               })}
+              {indicator.ready ? (
+                <span
+                  aria-hidden="true"
+                  className="tab-indicator pointer-events-none absolute bottom-0 left-0 h-[2.5px]"
+                  style={{
+                    backgroundColor: "var(--accent)",
+                    width: `${indicator.width}px`,
+                    transform: `translate3d(${indicator.left}px, 0, 0)`,
+                  }}
+                />
+              ) : null}
             </nav>
           ) : (
             <nav aria-label={lang === "vi" ? "Chính" : "Primary"} className="flex items-center gap-5">

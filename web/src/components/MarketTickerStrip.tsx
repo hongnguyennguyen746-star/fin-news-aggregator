@@ -1,5 +1,6 @@
 "use client";
 
+import NumberFlow from "@number-flow/react";
 import type { MacroQuote, MarketIndexQuote } from "@/lib/market";
 
 export function MarketTickerStrip({
@@ -53,14 +54,22 @@ export function MarketTickerStrip({
                   >
                     <span className="font-bold tracking-[0.02em] text-white">{idx.label}</span>
                     <span className="font-semibold text-[#E8ECF3]">
-                      {idx.close.toLocaleString("en-US", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      <NumberFlow
+                        value={idx.close}
+                        locales="en-US"
+                        format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                        respectMotionPreference
+                      />
                     </span>
-                    <span className="font-semibold" style={{ color: tone }}>
-                      {arrow}
-                      {Math.abs(idx.pctChange).toFixed(2)}%
+                    <span className="font-semibold inline-flex items-baseline" style={{ color: tone }}>
+                      <span>{arrow}</span>
+                      <NumberFlow
+                        value={Math.abs(idx.pctChange)}
+                        locales="en-US"
+                        format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                        suffix="%"
+                        respectMotionPreference
+                      />
                     </span>
                   </div>
                 );
@@ -88,12 +97,23 @@ export function MarketTickerStrip({
                   >
                     <span className="font-bold tracking-[0.02em] text-[#C5CCD9]">{m.label}</span>
                     <span className="font-semibold text-[#E8ECF3]">
-                      {formatted}
-                      {m.suffix || ""}
+                      <NumberFlow
+                        value={m.price}
+                        locales="en-US"
+                        format={{ minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals }}
+                        suffix={m.suffix || ""}
+                        respectMotionPreference
+                      />
                     </span>
-                    <span className="font-semibold" style={{ color: tone }}>
-                      {arrow}
-                      {Math.abs(m.pctChange).toFixed(2)}%
+                    <span className="font-semibold inline-flex items-baseline" style={{ color: tone }}>
+                      <span>{arrow}</span>
+                      <NumberFlow
+                        value={Math.abs(m.pctChange)}
+                        locales="en-US"
+                        format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                        suffix="%"
+                        respectMotionPreference
+                      />
                     </span>
                   </div>
                 );
