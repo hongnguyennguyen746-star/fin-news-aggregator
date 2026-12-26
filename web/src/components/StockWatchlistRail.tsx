@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { RefreshCw, X } from "lucide-react";
 import { DEFAULT_WATCHLIST, MAX_WATCHLIST_SYMBOLS, type MarketIndexQuote, type StockQuote } from "@/lib/market";
 
@@ -31,6 +31,24 @@ export function StockWatchlistRail({
 }) {
   const [input, setInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [flashes, setFlashes] = useState<Record<string, "flash-up" | "flash-down">>({});
+  const prevPricesRef = useRef<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    const prev = prevPricesRef.current;
+    const nextFlashes: Record<string, "flash-up" | "flash-down"> = {};
+    for (const s of stocks) {
+      const oldPrice = prev.get(s.symbol);
+      if (oldPrice !== undefined && s.price !== oldPrice) {
+        nextFlashes[s.symbol] = s.price > oldPrice ? "flash-up" : "flash-down";
+      }
+      prev.set(s.symbol, s.price);
+    }
+    if (Object.keys(nextFlashes).length === 0) return;
+    setFlashes(nextFlashes);
+    const timer = window.setTimeout(() => setFlashes({}), 600);
+    return () => window.clearTimeout(timer);
+  }, [stocks]);
 
   const bySym = new Map(stocks.map((s) => [s.symbol, s]));
   const isCustomList =
@@ -152,7 +170,7 @@ export function StockWatchlistRail({
             return (
               <li
                 key={sym}
-                className="py-2 flex items-center justify-between gap-2 text-[13px] tabular-nums"
+                className={`py-2 px-1 -mx-1 flex items-center justify-between gap-2 text-[13px] tabular-nums ${flashes[sym] || ""}`}
               >
                 <span className="font-bold tracking-[0.02em] w-[52px] shrink-0" style={{ color: "var(--ink)" }}>
                   {sym}

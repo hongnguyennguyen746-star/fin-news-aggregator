@@ -44,7 +44,7 @@ export function VideoSection({
       ) : items.length > 0 ? (
         <div className="divide-y" style={{ borderColor: "var(--line)" }}>
           {items.map((video) => (
-            <article key={`${video.channelKey}-${video.id}`} className="py-3.5 first:pt-1 flex flex-col min-w-0 group">
+            <article key={`${video.channelKey}-${video.id}`} className="editorial-card py-3.5 first:pt-1 flex flex-col min-w-0 group">
               <a
                 href={video.url}
                 target="_blank"
@@ -56,11 +56,11 @@ export function VideoSection({
                 <NewsThumbnail
                   src={video.thumbnailUrl.replace("/hqdefault.jpg", "/mqdefault.jpg")}
                   alt=""
-                  className="absolute inset-0 w-full h-full object-cover block"
+                  className="thumb-zoom absolute inset-0 w-full h-full object-cover block"
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-2 left-2 inline-flex items-center justify-center w-7 h-7"
+                  className="play-badge absolute bottom-2 left-2 inline-flex items-center justify-center w-7 h-7"
                   style={{ background: "rgba(11, 13, 18, 0.85)", color: "#FFFFFF" }}
                 >
                   <Play size={13} fill="currentColor" />
@@ -83,7 +83,7 @@ export function VideoSection({
                   href={video.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:underline line-clamp-2"
+                  className="headline-reveal line-clamp-2"
                   style={{ color: "var(--ink)" }}
                 >
                   {video.title}

@@ -304,7 +304,7 @@ export function NewsBriefClient({
 
             return (
               <article
-                className="pb-7 mb-7 border-b"
+                className="editorial-card pb-7 mb-7 border-b"
                 style={{ borderColor: "var(--line)" }}
               >
                 {heroItem.primary_image_url ? (
@@ -319,7 +319,7 @@ export function NewsBriefClient({
                       src={heroItem.primary_image_url}
                       alt=""
                       priority
-                      className="w-full aspect-[16/9] max-h-[430px] object-cover object-top block"
+                      className="thumb-zoom w-full aspect-[16/9] max-h-[430px] object-cover object-top block"
                     />
                   </Link>
                 ) : null}
@@ -343,7 +343,7 @@ export function NewsBriefClient({
                 <h2 className="text-[26px] sm:text-[30px] leading-[1.2] tracking-[-0.02em] font-bold mb-2.5">
                   <Link
                     href={`/news/${encodeURIComponent(heroItem.id)}`}
-                    className="hover:underline"
+                    className="headline-reveal"
                     style={{ color: "var(--ink)" }}
                   >
                     {title}
@@ -394,7 +394,7 @@ export function NewsBriefClient({
                 return (
                   <article
                     key={item.id}
-                    className={`${smSpan} ${wideSpan} ${
+                    className={`editorial-card ${smSpan} ${wideSpan} ${
                       useSplitOnSm
                         ? "grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-3 items-start pb-5 border-b"
                         : useSplitSmOnly
@@ -419,7 +419,7 @@ export function NewsBriefClient({
                       <NewsThumbnail
                         src={item.primary_image_url}
                         alt=""
-                        className="w-full aspect-[16/10] object-cover object-top block"
+                        className="thumb-zoom w-full aspect-[16/10] object-cover object-top block"
                       />
                     </Link>
 
@@ -452,7 +452,7 @@ export function NewsBriefClient({
                       >
                         <Link
                           href={`/news/${encodeURIComponent(item.id)}`}
-                          className="hover:underline line-clamp-3"
+                          className="headline-reveal line-clamp-3"
                           style={{ color: "var(--ink)" }}
                         >
                           {title}
@@ -562,7 +562,7 @@ export function NewsBriefClient({
                 >
                   <span
                     aria-hidden="true"
-                    className="inline-block w-2 h-2 rounded-full"
+                    className="live-dot-pulse inline-block w-2 h-2 rounded-full"
                     style={{ background: "var(--urgent)" }}
                   />
                   <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--urgent)" }}>
@@ -575,7 +575,7 @@ export function NewsBriefClient({
                     const title = lang === "vi" ? item.title_vi : item.title_en;
                     const age = formatCompactAge(item.published_at, lang, serverNowMs);
                     return (
-                      <li key={item.id} className="py-3 first:pt-1">
+                      <li key={item.id} className="editorial-card py-3 first:pt-1">
                         <Link
                           href={`/news/${encodeURIComponent(item.id)}`}
                           className="flex items-baseline gap-3 group"
@@ -587,7 +587,7 @@ export function NewsBriefClient({
                             {age || "—"}
                           </span>
                           <span
-                            className="text-[13.5px] leading-[1.4] font-semibold group-hover:underline line-clamp-3"
+                            className="headline-reveal text-[13.5px] leading-[1.4] font-semibold line-clamp-3"
                             style={{ color: "var(--ink)" }}
                           >
                             {title}

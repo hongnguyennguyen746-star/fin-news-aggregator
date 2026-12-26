@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import type { ClusterRecord } from "@/lib/db";
 import { resolveCategory } from "@/lib/categories";
@@ -21,6 +22,21 @@ export function NewsDetailClient({
   topicLabel: { vi: string; en: string } | null;
 }) {
   const { lang, updateLang, toggleTheme } = useLangAndTheme();
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
   const isTitleOnly = item.evidence_level === "title_only";
   const cat = resolveCategory(item.storyline_slug, item.title_vi || item.title_en);
   const title = lang === "vi" ? item.title_vi : item.title_en;
@@ -45,6 +61,11 @@ export function NewsDetailClient({
 
   return (
     <div className="min-h-screen">
+      <div
+        className="reading-progress-bar"
+        style={{ transform: `scaleX(${progress})` }}
+        aria-hidden="true"
+      />
       <Masthead activeNav="brief" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} />
       <div className="max-w-[740px] mx-auto px-4 sm:px-6 py-8">
         <main id="main-content">
