@@ -4,7 +4,7 @@ import json
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from src.models import EventCluster, ScoredCluster, StorylineConfig, WeightsConfig
@@ -581,7 +581,10 @@ def _score_batch_with_gemini(
             + "\n\n"
         )
 
+    current_date_vn = (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%Y-%m-%d")
+
     prompt = (
+        f"CURRENT_DATE (Vietnam UTC+7): {current_date_vn}\n"
         "You are a senior Vietnamese macroeconomic analyst writing FinBrief.\n"
         "Purpose: Help readers understand WHAT Vietnam macro news MEANS — not merely what happened.\n"
         "Filter question: Does this change the view on Vietnam's GDP growth, inflation, interest rates, FX, or major capital flows? "
@@ -605,6 +608,7 @@ def _score_batch_with_gemini(
         '"reason_en": "...", "reason_vi": "..."}\n'
         "STRICT TRUTH RULES:\n"
         "- NEVER invent numbers, dates, or opinions absent from evidence_text.\n"
+        "- All future watch_next timeframes MUST be strictly after CURRENT_DATE (never write past years or quarters).\n"
         "- If evidence_level is 'title_only', leave facts/so_what/transmission/winners/losers/watch_next EMPTY and set confidence='low'.\n"
         "- If there is no clear impact on Vietnam, leave so_what/transmission empty.\n"
         "- Preserve exact numbers and financial terms (bps, CPI, GDP, PMI, USD/VND, Fed).\n\n"

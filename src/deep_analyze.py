@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import quote_plus, urlparse
 
@@ -392,12 +393,16 @@ def deep_analyze_cluster(
     related_text = "\n".join(related_block_lines) if related_block_lines else "(None)"
     primary_source = str(target_row.get("primary_source_name") or "")
 
+    current_date_vn = (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%Y-%m-%d")
+
     prompt = (
+        f"CURRENT_DATE (Vietnam UTC+7): {current_date_vn}\n"
         "You are a senior Vietnamese macroeconomic research analyst (think SSI/Vietcap Research quality) writing a DEEP BRIEF for FinBrief.\n"
         "Purpose: Help readers deeply understand WHAT this Vietnam macro event REALLY means — scale, base effects, transmission lag, counter-arguments, and falsifiable checkpoints.\n"
         "Return ONE valid JSON object with these exact keys:\n"
         "{\n"
         '  "confidence": "low|medium|high",\n'
+        '  "title_vi": "Accurate natural Vietnamese translation of HEADLINE (EN) if HEADLINE (VI) is still in English; otherwise preserve HEADLINE (VI)",\n'
         '  "facts_vi": ["Exact facts directly stated in PRIMARY_EVIDENCE or RELATED_ARTICLES (attribute source in parentheses when citing a related article)"],\n'
         '  "facts_en": ["Same facts in concise English"],\n'
         '  "ratios_vi": ["ONLY exact arithmetic ratios, shares, or scale comparisons derived strictly from the cited numbers (show formula, e.g. 23.120 / 120.000 ≈ 19,3%), or [] if insufficient numbers"],\n'
@@ -419,6 +424,7 @@ def deep_analyze_cluster(
         "}\n\n"
         "STRICT TRUTH & HONESTY RULES:\n"
         "- NEVER invent numbers, dates, interest rates, or quotes not present in PRIMARY_EVIDENCE or RELATED_ARTICLES.\n"
+        "- All future watch_next timeframes MUST be strictly after CURRENT_DATE (never write past years or quarters).\n"
         "- Every number in ratios_vi/ratios_en MUST be computed solely from numbers explicitly present in the evidence text. Show the division clearly.\n"
         "- Avoid vague clichés like 'thúc đẩy tăng trưởng kinh tế' or 'hỗ trợ lĩnh vực ưu tiên' without explaining scale/mechanism.\n"
         "- Clearly separate observed facts (facts_*) from calculated ratios (ratios_*), analytical inference (transmission_*, winners_*, losers_*, counter_*), and future checkpoints (watch_next_*, falsifier_*).\n"
@@ -465,9 +471,12 @@ def deep_analyze_cluster(
     if conf not in ("low", "medium", "high"):
         conf = "medium"
 
+    title_vi_out = _clean_text(str(parsed.get("title_vi") or ""))
+
     return {
         "evidence_level": evidence_used,
         "confidence": conf,
+        **({"title_vi": title_vi_out} if title_vi_out else {}),
         "facts_vi": _as_str_list(parsed.get("facts_vi")),
         "facts_en": _as_str_list(parsed.get("facts_en")),
         "so_what_vi": _clean_text(str(parsed.get("so_what_vi") or "")),

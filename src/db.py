@@ -424,36 +424,70 @@ class NewsDB:
         return rows
 
     def save_deep_analysis(self, db_cluster_id: str, payload: dict[str, Any]) -> None:
-        self._exec(
-            "UPDATE clusters SET "
-            "evidence_level = ?, confidence = ?, "
-            "facts_en_json = ?, facts_vi_json = ?, "
-            "so_what_en = ?, so_what_vi = ?, "
-            "transmission_en_json = ?, transmission_vi_json = ?, "
-            "winners_en_json = ?, winners_vi_json = ?, "
-            "losers_en_json = ?, losers_vi_json = ?, "
-            "watch_next_en_json = ?, watch_next_vi_json = ?, "
-            "deep_analysis_json = ? "
-            "WHERE id = ?",
-            (
-                payload["evidence_level"],
-                payload["confidence"],
-                json.dumps(payload["facts_en"], ensure_ascii=False),
-                json.dumps(payload["facts_vi"], ensure_ascii=False),
-                payload["so_what_en"],
-                payload["so_what_vi"],
-                json.dumps(payload["transmission_en"], ensure_ascii=False),
-                json.dumps(payload["transmission_vi"], ensure_ascii=False),
-                json.dumps(payload["winners_en"], ensure_ascii=False),
-                json.dumps(payload["winners_vi"], ensure_ascii=False),
-                json.dumps(payload["losers_en"], ensure_ascii=False),
-                json.dumps(payload["losers_vi"], ensure_ascii=False),
-                json.dumps(payload["watch_next_en"], ensure_ascii=False),
-                json.dumps(payload["watch_next_vi"], ensure_ascii=False),
-                json.dumps(payload["deep_analysis"], ensure_ascii=False),
-                db_cluster_id,
-            ),
-        )
+        title_vi = (payload.get("title_vi") or "").strip()
+        if title_vi:
+            self._exec(
+                "UPDATE clusters SET "
+                "evidence_level = ?, confidence = ?, title_vi = ?, "
+                "facts_en_json = ?, facts_vi_json = ?, "
+                "so_what_en = ?, so_what_vi = ?, "
+                "transmission_en_json = ?, transmission_vi_json = ?, "
+                "winners_en_json = ?, winners_vi_json = ?, "
+                "losers_en_json = ?, losers_vi_json = ?, "
+                "watch_next_en_json = ?, watch_next_vi_json = ?, "
+                "deep_analysis_json = ? "
+                "WHERE id = ?",
+                (
+                    payload["evidence_level"],
+                    payload["confidence"],
+                    title_vi,
+                    json.dumps(payload["facts_en"], ensure_ascii=False),
+                    json.dumps(payload["facts_vi"], ensure_ascii=False),
+                    payload["so_what_en"],
+                    payload["so_what_vi"],
+                    json.dumps(payload["transmission_en"], ensure_ascii=False),
+                    json.dumps(payload["transmission_vi"], ensure_ascii=False),
+                    json.dumps(payload["winners_en"], ensure_ascii=False),
+                    json.dumps(payload["winners_vi"], ensure_ascii=False),
+                    json.dumps(payload["losers_en"], ensure_ascii=False),
+                    json.dumps(payload["losers_vi"], ensure_ascii=False),
+                    json.dumps(payload["watch_next_en"], ensure_ascii=False),
+                    json.dumps(payload["watch_next_vi"], ensure_ascii=False),
+                    json.dumps(payload["deep_analysis"], ensure_ascii=False),
+                    db_cluster_id,
+                ),
+            )
+        else:
+            self._exec(
+                "UPDATE clusters SET "
+                "evidence_level = ?, confidence = ?, "
+                "facts_en_json = ?, facts_vi_json = ?, "
+                "so_what_en = ?, so_what_vi = ?, "
+                "transmission_en_json = ?, transmission_vi_json = ?, "
+                "winners_en_json = ?, winners_vi_json = ?, "
+                "losers_en_json = ?, losers_vi_json = ?, "
+                "watch_next_en_json = ?, watch_next_vi_json = ?, "
+                "deep_analysis_json = ? "
+                "WHERE id = ?",
+                (
+                    payload["evidence_level"],
+                    payload["confidence"],
+                    json.dumps(payload["facts_en"], ensure_ascii=False),
+                    json.dumps(payload["facts_vi"], ensure_ascii=False),
+                    payload["so_what_en"],
+                    payload["so_what_vi"],
+                    json.dumps(payload["transmission_en"], ensure_ascii=False),
+                    json.dumps(payload["transmission_vi"], ensure_ascii=False),
+                    json.dumps(payload["winners_en"], ensure_ascii=False),
+                    json.dumps(payload["winners_vi"], ensure_ascii=False),
+                    json.dumps(payload["losers_en"], ensure_ascii=False),
+                    json.dumps(payload["losers_vi"], ensure_ascii=False),
+                    json.dumps(payload["watch_next_en"], ensure_ascii=False),
+                    json.dumps(payload["watch_next_vi"], ensure_ascii=False),
+                    json.dumps(payload["deep_analysis"], ensure_ascii=False),
+                    db_cluster_id,
+                ),
+            )
         self._conn.commit()
 
     def update_cluster_from_scored(self, db_cluster_id: str, sc: ScoredCluster, auto_approve: bool = False) -> None:

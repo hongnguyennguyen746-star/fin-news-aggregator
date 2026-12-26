@@ -84,6 +84,7 @@ def test_deep_analyze_cluster_returns_4_layer_payload_and_persists(tmp_path: Pat
     class FakeModels:
         def generate_content(self, **kwargs):
             prompt = kwargs["contents"]
+            assert "CURRENT_DATE (Vietnam UTC+7):" in prompt
             assert "120.000" in prompt
             assert "23.120" in prompt
 
@@ -91,6 +92,7 @@ def test_deep_analyze_cluster_returns_4_layer_payload_and_persists(tmp_path: Pat
                 text = json.dumps(
                     {
                         "confidence": "high",
+                        "title_vi": "Ba chương trình tín dụng ưu đãi lớn",
                         "facts_vi": ["Gói 120.000 tỷ đồng đã giải ngân 23.120 tỷ đồng (theo CafeF)."],
                         "facts_en": ["The VND 120tn package has disbursed VND 23.12tn (per CafeF)."],
                         "ratios_vi": ["23.120 / 120.000 tỷ đồng ≈ 19,3% tổng quy mô gói."],
@@ -163,6 +165,7 @@ def test_deep_analyze_cluster_returns_4_layer_payload_and_persists(tmp_path: Pat
     db.save_deep_analysis(target["id"], res)
     saved = db.get_cluster(target["id"])
     assert saved["evidence_level"] == "full_text"
+    assert saved["title_vi"] == "Ba chương trình tín dụng ưu đãi lớn"
     parsed_deep = json.loads(saved["deep_analysis_json"])
     assert parsed_deep["ratios_vi"][0].startswith("23.120")
     db.close()
