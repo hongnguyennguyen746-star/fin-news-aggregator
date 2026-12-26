@@ -11,16 +11,17 @@ export interface CategoryDef {
   id: CategoryId;
   vi: string;
   en: string;
+  pillClass: string;
 }
 
 export const CATEGORIES: CategoryDef[] = [
-  { id: "all", vi: "Tất cả", en: "All" },
-  { id: "macro", vi: "Vĩ mô", en: "Macro" },
-  { id: "banking", vi: "Ngân hàng & Tiền tệ", en: "Banking & Monetary" },
-  { id: "fiscal", vi: "Tài chính công", en: "Fiscal Policy" },
-  { id: "trade_fdi", vi: "Thương mại & FDI", en: "Trade & FDI" },
-  { id: "markets", vi: "Chứng khoán & Dòng vốn", en: "Markets & Flows" },
-  { id: "global", vi: "Tài chính quốc tế", en: "Global Finance" },
+  { id: "all", vi: "Tất cả", en: "All", pillClass: "cat-macro" },
+  { id: "macro", vi: "Vĩ mô", en: "Macro", pillClass: "cat-macro" },
+  { id: "banking", vi: "Ngân hàng & Tiền tệ", en: "Banking & Monetary", pillClass: "cat-banking" },
+  { id: "fiscal", vi: "Tài chính công", en: "Fiscal Policy", pillClass: "cat-fiscal" },
+  { id: "trade_fdi", vi: "Thương mại & FDI", en: "Trade & FDI", pillClass: "cat-trade_fdi" },
+  { id: "markets", vi: "Chứng khoán & Dòng vốn", en: "Markets & Flows", pillClass: "cat-markets" },
+  { id: "global", vi: "Tài chính quốc tế", en: "Global Finance", pillClass: "cat-global" },
 ];
 
 const SLUG_TO_CATEGORY: Record<string, CategoryId> = {

@@ -266,17 +266,14 @@ export function NewsBriefClient({
 
       <main
         id="main-content"
-        className="w-full px-4 sm:px-6 lg:px-8 pt-6 pb-14 grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-[minmax(0,1fr)_610px] gap-y-10 lg:gap-y-0 items-start"
+        className="w-full px-4 sm:px-6 lg:px-8 pt-6 pb-14 grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-[minmax(0,1fr)_630px] gap-y-8 lg:gap-y-0 items-start"
       >
         <h1 className="sr-only">
           {lang === "vi" ? "Bản tin vĩ mô Việt Nam" : "Vietnam Macro Briefing"}
         </h1>
 
-        {/* LEFT MAIN COLUMN (Full-width broadsheet grid) */}
-        <div
-          className="lg:col-span-8 2xl:col-span-1 lg:pr-7 lg:border-r min-w-0"
-          style={{ borderColor: "var(--line)" }}
-        >
+        {/* LEFT MAIN COLUMN (Fintech-Newsroom elevated cards on soft canvas) */}
+        <div className="lg:col-span-8 2xl:col-span-1 lg:pr-6 min-w-0">
           {visibleDaily.length === 0 ? (
             <div
               className="py-16 border-t text-[15px]"
@@ -303,15 +300,12 @@ export function NewsBriefClient({
             const rel = formatRelativeTime(heroItem.published_at, lang, serverNowMs);
 
             return (
-              <article
-                className="editorial-card pb-7 mb-7 border-b"
-                style={{ borderColor: "var(--line)" }}
-              >
+              <article className="editorial-card news-card reveal-item overflow-clip mb-6">
                 {heroItem.primary_image_url ? (
                   <Link
                     href={`/news/${encodeURIComponent(heroItem.id)}`}
-                    className="block mb-4 overflow-clip"
-                    style={{ background: "var(--surface)" }}
+                    className="relative block overflow-clip"
+                    style={{ background: "var(--surface-subtle)" }}
                     tabIndex={-1}
                     aria-hidden="true"
                   >
@@ -321,50 +315,57 @@ export function NewsBriefClient({
                       priority
                       className="thumb-zoom w-full aspect-[16/9] max-h-[430px] object-cover object-top block"
                     />
+                    <div
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-24"
+                      style={{ background: "linear-gradient(to top, rgba(11, 25, 44, 0.42), transparent)" }}
+                    />
                   </Link>
                 ) : null}
 
-                <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.06em] mb-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className="font-bold hover:underline cursor-pointer"
-                    style={{ color: "var(--urgent)" }}
-                  >
-                    {lang === "vi" ? cat.vi : cat.en}
-                  </button>
-                  <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
-                  <span className="font-medium tabular-nums" style={{ color: "var(--muted)" }}>
-                    {heroItem.primary_source_name}
-                    {rel ? ` — ${rel}` : ""}
-                  </span>
+                <div className="p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                    <span className="amber-badge inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-[0.06em]">
+                      {lang === "vi" ? "Tiêu điểm" : "Featured"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategory(cat.id)}
+                      className={`cat-pill ${cat.pillClass} cursor-pointer`}
+                    >
+                      {lang === "vi" ? cat.vi : cat.en}
+                    </button>
+                    <span className="text-[12px] font-medium tabular-nums ml-auto" style={{ color: "var(--muted)" }}>
+                      {heroItem.primary_source_name}
+                      {rel ? ` · ${rel}` : ""}
+                    </span>
+                  </div>
+
+                  <h2 className="text-[26px] sm:text-[30px] leading-[1.22] tracking-[-0.02em] font-bold mb-2.5">
+                    <Link
+                      href={`/news/${encodeURIComponent(heroItem.id)}`}
+                      className="headline-reveal"
+                      style={{ color: "var(--ink)" }}
+                    >
+                      {title}
+                    </Link>
+                  </h2>
+
+                  {soWhat ? (
+                    <p
+                      className="text-[15px] leading-[1.6] line-clamp-2"
+                      style={{ color: "var(--muted)" }}
+                    >
+                      {soWhat}
+                    </p>
+                  ) : null}
                 </div>
-
-                <h2 className="text-[26px] sm:text-[30px] leading-[1.2] tracking-[-0.02em] font-bold mb-2.5">
-                  <Link
-                    href={`/news/${encodeURIComponent(heroItem.id)}`}
-                    className="headline-reveal"
-                    style={{ color: "var(--ink)" }}
-                  >
-                    {title}
-                  </Link>
-                </h2>
-
-                {soWhat ? (
-                  <p
-                    className="text-[15px] leading-[1.55] line-clamp-2"
-                    style={{ color: isTitleOnly ? "var(--muted)" : "var(--muted)" }}
-                  >
-                    {soWhat}
-                  </p>
-                ) : null}
               </article>
             );
           })() : null}
 
-          {/* Balanced Photo Grid: 2 cols on sm–1535px, 3 cols on 2xl >=1536px (zero orphan slots at any count) */}
+          {/* Balanced Photo Grid: elevated rounded cards with colored category pills */}
           {photoStories.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-6 gap-x-6 gap-y-8 pb-7">
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-6 gap-5 pb-6">
               {photoStories.map((item, idx) => {
                 const total = photoStories.length;
                 const isOddLast2 = total % 2 === 1 && idx === total - 1;
@@ -394,14 +395,14 @@ export function NewsBriefClient({
                 return (
                   <article
                     key={item.id}
-                    className={`editorial-card ${smSpan} ${wideSpan} ${
+                    className={`editorial-card news-card reveal-item overflow-clip ${smSpan} ${wideSpan} ${
                       useSplitOnSm
-                        ? "grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-3 items-start pb-5 border-b"
+                        ? "grid grid-cols-1 sm:grid-cols-12 items-stretch"
                         : useSplitSmOnly
-                          ? "grid grid-cols-1 sm:grid-cols-12 2xl:flex 2xl:flex-col gap-x-6 gap-y-3 2xl:gap-0 items-start 2xl:items-stretch pb-5 border-b"
-                          : "flex flex-col pb-5 border-b"
+                          ? "grid grid-cols-1 sm:grid-cols-12 2xl:flex 2xl:flex-col items-stretch"
+                          : "flex flex-col"
                     }`}
-                    style={{ borderColor: "var(--line)" }}
+                    style={{ animationDelay: `${Math.min(idx + 1, 6) * 55}ms` }}
                   >
                     <Link
                       href={`/news/${encodeURIComponent(item.id)}`}
@@ -409,35 +410,34 @@ export function NewsBriefClient({
                         useSplitOnSm
                           ? "sm:col-span-5 block overflow-clip"
                           : useSplitSmOnly
-                            ? "sm:col-span-5 2xl:w-full 2xl:mb-3 block overflow-clip"
-                            : "block mb-3 overflow-clip"
+                            ? "sm:col-span-5 2xl:w-full block overflow-clip"
+                            : "block overflow-clip"
                       }
-                      style={{ background: "var(--surface)" }}
+                      style={{ background: "var(--surface-subtle)" }}
                       tabIndex={-1}
                       aria-hidden="true"
                     >
                       <NewsThumbnail
                         src={item.primary_image_url}
                         alt=""
-                        className="thumb-zoom w-full aspect-[16/10] object-cover object-top block"
+                        className="thumb-zoom w-full h-full aspect-[16/10] object-cover object-top block"
                       />
                     </Link>
 
                     <div
                       className={
                         useSplitOnSm
-                          ? "sm:col-span-7 flex flex-col min-w-0 h-full"
+                          ? "sm:col-span-7 p-4 sm:p-5 flex flex-col min-w-0 h-full"
                           : useSplitSmOnly
-                            ? "sm:col-span-7 flex flex-col flex-1 min-w-0 h-full 2xl:h-auto"
-                            : "flex flex-col flex-1 min-w-0"
+                            ? "sm:col-span-7 p-4 flex flex-col flex-1 min-w-0 h-full 2xl:h-auto"
+                            : "p-4 flex flex-col flex-1 min-w-0"
                       }
                     >
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.05em] mb-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-2">
                         <button
                           type="button"
                           onClick={() => setSelectedCategory(cat.id)}
-                          className="font-bold hover:underline cursor-pointer"
-                          style={{ color: "var(--accent)" }}
+                          className={`cat-pill ${cat.pillClass} cursor-pointer`}
                         >
                           {lang === "vi" ? cat.vi : cat.en}
                         </button>
@@ -447,7 +447,7 @@ export function NewsBriefClient({
                         className={
                           useSplitOnSm
                             ? "text-[20px] leading-[1.3] tracking-[-0.015em] font-bold mb-2"
-                            : "text-[17px] leading-[1.35] tracking-[-0.01em] font-bold mb-1.5"
+                            : "text-[16.5px] leading-[1.38] tracking-[-0.01em] font-bold mb-1.5"
                         }
                       >
                         <Link
@@ -472,7 +472,7 @@ export function NewsBriefClient({
                         </p>
                       ) : null}
 
-                      <div className="mt-auto text-[12px] tabular-nums" style={{ color: "var(--muted)" }}>
+                      <div className="mt-auto pt-2 border-t text-[12px] tabular-nums" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
                         {item.primary_source_name}
                         {rel ? ` · ${rel}` : ""}
                       </div>
@@ -483,16 +483,17 @@ export function NewsBriefClient({
             </div>
           ) : null}
 
-          {/* Text-Only Briefs Section (keeps photo grid 100% aligned!) */}
+          {/* Text-Only Briefs Section (elevated cards) */}
           {textOnlyStories.length > 0 ? (
             <section className="pt-2">
               <div
-                className="border-t-2 pt-3 mb-4 text-[12px] font-bold uppercase tracking-[0.08em]"
-                style={{ borderColor: "var(--line-strong)", color: "var(--ink)" }}
+                className="flex items-center gap-2 mb-3 text-[12px] font-bold uppercase tracking-[0.08em]"
+                style={{ color: "var(--ink)" }}
               >
+                <span aria-hidden="true" className="w-1.5 h-4 rounded-full" style={{ background: "var(--accent)" }} />
                 {lang === "vi" ? "Điểm tin nhanh" : "Key briefs"}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {textOnlyStories.map((item) => {
                   const title = lang === "vi" ? item.title_vi : item.title_en;
                   const cat = resolveCategory(item.storyline_slug, item.title_vi || item.title_en);
@@ -509,32 +510,30 @@ export function NewsBriefClient({
                   return (
                     <article
                       key={item.id}
-                      className="pb-4 border-b"
-                      style={{ borderColor: "var(--line)" }}
+                      className="editorial-card news-card p-4 flex flex-col"
                     >
                       <button
                         type="button"
                         onClick={() => setSelectedCategory(cat.id)}
-                        className="text-[11px] font-bold uppercase tracking-[0.05em] mb-1 hover:underline cursor-pointer"
-                        style={{ color: "var(--accent)" }}
+                        className={`cat-pill ${cat.pillClass} self-start mb-2 cursor-pointer`}
                       >
                         {lang === "vi" ? cat.vi : cat.en}
                       </button>
-                      <h3 className="text-[16px] leading-[1.35] font-bold mb-1">
+                      <h3 className="text-[16px] leading-[1.35] font-bold mb-1.5">
                         <Link
                           href={`/news/${encodeURIComponent(item.id)}`}
-                          className="hover:underline"
+                          className="headline-reveal"
                           style={{ color: "var(--ink)" }}
                         >
                           {title}
                         </Link>
                       </h3>
                       {soWhat ? (
-                        <p className="text-[13.5px] leading-[1.5] line-clamp-2 mb-1.5" style={{ color: "var(--muted)" }}>
+                        <p className="text-[13.5px] leading-[1.55] line-clamp-2 mb-2.5" style={{ color: "var(--muted)" }}>
                           {soWhat}
                         </p>
                       ) : null}
-                      <div className="text-[12px] tabular-nums" style={{ color: "var(--muted)" }}>
+                      <div className="mt-auto text-[12px] tabular-nums" style={{ color: "var(--muted)" }}>
                         {item.primary_source_name}
                         {rel ? ` · ${rel}` : ""}
                       </div>
@@ -546,19 +545,16 @@ export function NewsBriefClient({
           ) : null}
         </div>
 
-        {/* RIGHT NEWSROOM AREA: 1 rail on lg–1535px, 2 side-by-side rails on 2xl >=1536px */}
-        <aside className="lg:col-span-4 2xl:col-span-1 lg:pl-7 2xl:pl-0 grid grid-cols-1 2xl:grid-cols-[290px_320px] gap-y-8 2xl:gap-y-0 items-start min-w-0">
+        {/* RIGHT NEWSROOM AREA: elevated panel cards */}
+        <aside className="lg:col-span-4 2xl:col-span-1 lg:pl-0 2xl:pl-0 grid grid-cols-1 2xl:grid-cols-[295px_315px] gap-5 items-start min-w-0">
           {/* MIDDLE RAIL: MỚI NHẤT, CẦN THEO DÕI TIẾP, CHỦ ĐỀ ĐANG NÓNG */}
-          <div
-            className="2xl:px-6 2xl:border-r space-y-8 min-w-0"
-            style={{ borderColor: "var(--line)" }}
-          >
-            {/* 1. MỚI NHẤT (Headline-only + red tabular timestamp gutter) */}
+          <div className="space-y-5 min-w-0">
+            {/* 1. MỚI NHẤT */}
             {latestRail.length > 0 ? (
-              <section>
+              <section className="panel-card p-4 reveal-item" style={{ animationDelay: "60ms" }}>
                 <div
-                  className="border-t-2 pt-3 mb-3 flex items-center gap-2"
-                  style={{ borderColor: "var(--line-strong)" }}
+                  className="pb-2.5 mb-2 border-b-2 flex items-center gap-2"
+                  style={{ borderColor: "var(--urgent)" }}
                 >
                   <span
                     aria-hidden="true"
@@ -575,13 +571,13 @@ export function NewsBriefClient({
                     const title = lang === "vi" ? item.title_vi : item.title_en;
                     const age = formatCompactAge(item.published_at, lang, serverNowMs);
                     return (
-                      <li key={item.id} className="editorial-card py-3 first:pt-1">
+                      <li key={item.id} className="editorial-card py-2.5 first:pt-1.5">
                         <Link
                           href={`/news/${encodeURIComponent(item.id)}`}
                           className="flex items-baseline gap-3 group"
                         >
                           <span
-                            className="shrink-0 w-[34px] text-[12px] font-bold tabular-nums"
+                            className="shrink-0 w-[30px] text-[11.5px] font-bold tabular-nums"
                             style={{ color: "var(--urgent)" }}
                           >
                             {age || "—"}
@@ -600,30 +596,30 @@ export function NewsBriefClient({
               </section>
             ) : null}
 
-            {/* 2. CẦN THEO DÕI TIẾP (Numbered editorial list, zero boxes) */}
+            {/* 2. CẦN THEO DÕI TIẾP */}
             {watchNextItems.length > 0 ? (
-              <section>
+              <section className="panel-card p-4 reveal-item" style={{ animationDelay: "140ms" }}>
                 <h2
-                  className="border-t-2 pt-3 mb-3 text-[12px] font-bold uppercase tracking-[0.08em]"
-                  style={{ borderColor: "var(--line-strong)", color: "var(--ink)" }}
+                  className="pb-2.5 mb-2 border-b-2 text-[12px] font-bold uppercase tracking-[0.08em]"
+                  style={{ borderColor: "var(--accent)", color: "var(--ink)" }}
                 >
                   {lang === "vi" ? "Cần theo dõi tiếp" : "Watch next"}
                 </h2>
                 <ol className="divide-y" style={{ borderColor: "var(--line)" }}>
                   {watchNextItems.map((w, idx) => (
-                    <li key={idx} className="py-2.5 first:pt-1">
+                    <li key={idx} className="editorial-card py-2.5 first:pt-1.5">
                       <Link
                         href={`/news/${encodeURIComponent(w.id)}`}
-                        className="flex items-baseline gap-3 group"
+                        className="flex items-baseline gap-2.5 group"
                       >
                         <span
-                          className="shrink-0 w-[22px] text-[12px] font-bold tabular-nums"
+                          className="shrink-0 w-[22px] text-[11.5px] font-bold tabular-nums"
                           style={{ color: "var(--accent)" }}
                         >
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <span
-                          className="text-[13px] leading-[1.45] group-hover:underline"
+                          className="headline-reveal text-[13px] leading-[1.45]"
                           style={{ color: "var(--ink)" }}
                         >
                           {w.text}
@@ -635,12 +631,12 @@ export function NewsBriefClient({
               </section>
             ) : null}
 
-            {/* 3. CHỦ ĐỀ ĐANG NÓNG (1-line scannable rows + event counts) */}
+            {/* 3. CHỦ ĐỀ ĐANG NÓNG */}
             {storylines.length > 0 ? (
-              <section>
+              <section className="panel-card p-4 reveal-item" style={{ animationDelay: "200ms" }}>
                 <div
-                  className="border-t-2 pt-3 mb-3 flex items-center justify-between"
-                  style={{ borderColor: "var(--line-strong)" }}
+                  className="pb-2.5 mb-2 border-b-2 flex items-center justify-between"
+                  style={{ borderColor: "var(--accent-amber)" }}
                 >
                   <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
                     {lang === "vi" ? "Chủ đề đang nóng" : "Tracked topics"}
@@ -655,20 +651,20 @@ export function NewsBriefClient({
                 </div>
                 <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
                   {storylines.slice(0, 6).map((s) => (
-                    <li key={s.slug} className="py-2.5 first:pt-1">
+                    <li key={s.slug} className="editorial-card py-2.5 first:pt-1.5">
                       <Link
                         href={`/storylines/${encodeURIComponent(s.slug)}`}
-                        className="flex items-baseline justify-between gap-3 group"
+                        className="flex items-center justify-between gap-3 group"
                       >
                         <span
-                          className="text-[13.5px] font-semibold leading-[1.35] group-hover:underline"
+                          className="headline-reveal text-[13.5px] font-semibold leading-[1.35]"
                           style={{ color: "var(--ink)" }}
                         >
                           {lang === "vi" ? s.title_vi : s.title_en}
                         </span>
                         <span
-                          className="shrink-0 text-[12px] font-bold tabular-nums"
-                          style={{ color: "var(--muted)" }}
+                          className="shrink-0 min-w-[24px] px-1.5 py-0.5 rounded-full text-center text-[11px] font-bold tabular-nums"
+                          style={{ background: "var(--surface-subtle)", color: "var(--accent)" }}
                         >
                           {s.event_count}
                         </span>
@@ -681,7 +677,7 @@ export function NewsBriefClient({
           </div>
 
           {/* FAR-RIGHT RAIL: VIDEO NỔI BẬT + CỔ PHIẾU THEO DÕI */}
-          <div className="2xl:pl-6 space-y-8 min-w-0">
+          <div className="space-y-5 min-w-0">
             <VideoSection data={videosData} loading={videosLoading} lang={lang} />
 
             <StockWatchlistRail
@@ -706,7 +702,7 @@ export function NewsBriefClient({
 
       <footer
         className="w-full border-t"
-        style={{ borderColor: "var(--line)", color: "var(--muted)" }}
+        style={{ background: "var(--surface)", borderColor: "var(--line)", color: "var(--muted)" }}
       >
         <div className="w-full px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-3 text-[12px]">
           <span>

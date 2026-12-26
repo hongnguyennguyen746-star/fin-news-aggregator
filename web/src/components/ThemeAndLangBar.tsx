@@ -122,22 +122,26 @@ export function Masthead({
   return (
     <header
       className="w-full sticky top-0 z-50 isolate"
-      style={{ backgroundColor: "#0B0D12", transform: "translateZ(0)" }}
+      style={{ backgroundColor: "#0B192C", transform: "translateZ(0)" }}
     >
-      {/* Tier 1: Authoritative Jet-Black Masthead (Bloomberg-inspired) */}
-      <div
-        className="w-full border-b"
-        style={{ backgroundColor: "#0B0D12", color: "#FFFFFF", borderColor: "var(--masthead-border)" }}
-      >
-        <div className="w-full px-4 sm:px-6 lg:px-8 h-[52px] flex items-center justify-between gap-4">
-          <div className="flex items-baseline gap-3 min-w-0">
+      {/* Tier 1: Rich Navy-Teal Masthead */}
+      <div className="w-full masthead-gradient text-white">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-[54px] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/"
-              className="text-[24px] font-bold tracking-[-0.03em] leading-none inline-flex items-center min-h-[44px] text-white hover:opacity-85"
+              className="text-[24px] font-bold tracking-[-0.03em] leading-none inline-flex items-center gap-2 min-h-[44px] text-white hover:opacity-90"
             >
-              FinBrief
+              <span
+                aria-hidden="true"
+                className="emerald-dot-pulse inline-block w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: "#14B8A6" }}
+              />
+              <span>
+                Fin<span style={{ color: "#5EEAD4" }}>Brief</span>
+              </span>
             </Link>
-            <span className="hidden sm:inline text-[11px] font-medium uppercase tracking-[0.12em] text-[#9BA4B5] border-l border-[#2D3340] pl-3">
+            <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-[0.12em] text-[#CBD5E1] border-l border-white/20 pl-3">
               {lang === "vi" ? "Vĩ mô Việt Nam" : "Vietnam Macro"}
             </span>
           </div>
@@ -220,10 +224,10 @@ export function Masthead({
                     type="button"
                     onClick={() => onSelectCategory(cat.id)}
                     aria-pressed={active}
-                    className="shrink-0 min-h-[44px] px-2.5 sm:px-3 text-[13px] whitespace-nowrap border-b-2 cursor-pointer transition-colors"
+                    className="shrink-0 min-h-[44px] px-2.5 sm:px-3 text-[13px] whitespace-nowrap border-b-[2.5px] cursor-pointer transition-colors"
                     style={{
-                      color: active ? "var(--ink)" : "var(--muted)",
-                      borderColor: active ? "var(--ink)" : "transparent",
+                      color: active ? "var(--accent)" : "var(--muted)",
+                      borderColor: active ? "var(--accent)" : "transparent",
                       fontWeight: active ? 700 : 500,
                     }}
                   >
@@ -275,8 +279,7 @@ export function Masthead({
           {showCategoryStrip ? (
             <Link
               href="/storylines"
-              className="shrink-0 inline-flex items-center min-h-[44px] pl-3 sm:pl-4 border-l text-[13px] font-semibold whitespace-nowrap hover:underline"
-              style={{ borderColor: "var(--line)", color: "var(--ink)" }}
+              className="cta-pill shrink-0 inline-flex items-center min-h-[30px] my-1.5 px-3 rounded-full text-[12px] font-bold whitespace-nowrap transition-opacity hover:opacity-90"
             >
               {lang === "vi" ? "Chủ đề" : "Topics"}
             </Link>

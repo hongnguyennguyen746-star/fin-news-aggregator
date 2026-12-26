@@ -66,27 +66,27 @@ export function NewsDetailClient({
     (transmission.length > 0 || winners.length > 0 || losers.length > 0 || counters.length > 0);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" style={{ background: "var(--bg)" }}>
       <div
         className="reading-progress-bar"
         style={{ transform: `scaleX(${progress})` }}
         aria-hidden="true"
       />
       <Masthead activeNav="brief" lang={lang} onLangChange={updateLang} onToggleTheme={toggleTheme} />
-      <div className="max-w-[740px] mx-auto px-4 sm:px-6 py-8">
+      <div className="max-w-[820px] mx-auto px-4 sm:px-6 py-7">
         <main id="main-content">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 min-h-[44px] text-[14px] font-medium mb-4 hover:underline"
+          className="inline-flex items-center gap-1.5 min-h-[40px] text-[14px] font-semibold mb-4 hover:underline"
           style={{ color: "var(--accent)" }}
         >
           <ArrowLeft size={15} aria-hidden="true" />
           {lang === "vi" ? "Quay lại bản tin" : "Back to briefing"}
         </Link>
 
-        <article>
-          <div className="flex flex-wrap items-center gap-2 mb-2 text-[13px] font-semibold">
-            <span style={{ color: "var(--accent)" }}>{lang === "vi" ? cat.vi : cat.en}</span>
+        <article className="panel-card p-5 sm:p-8 reveal-item">
+          <div className="flex flex-wrap items-center gap-2 mb-3 text-[13px] font-semibold">
+            <span className={`cat-pill ${cat.pillClass}`}>{lang === "vi" ? cat.vi : cat.en}</span>
             {topicLabel && item.storyline_slug ? (
               <>
                 <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
@@ -111,17 +111,17 @@ export function NewsDetailClient({
           </p>
 
           {item.primary_image_url ? (
-            <div className="mb-6 overflow-hidden">
+            <div className="mb-6 rounded-xl overflow-clip" style={{ background: "var(--surface-subtle)" }}>
               <NewsThumbnail
                 src={item.primary_image_url}
                 alt={title}
-                className="w-full max-h-[400px] object-cover block"
+                className="w-full max-h-[400px] object-cover object-top block"
               />
             </div>
           ) : null}
 
           {/* 1. Vậy thì sao */}
-          <section className="mb-7 p-4 border-l-2" style={{ background: "var(--surface)", borderColor: "var(--accent)" }}>
+          <section className="mb-7 p-4 rounded-lg border-l-4" style={{ background: "var(--surface-subtle)", borderColor: "var(--accent)" }}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--accent)" }}>
                 {lang === "vi" ? "Vậy thì sao" : "So what"}

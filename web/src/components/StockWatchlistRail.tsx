@@ -73,10 +73,14 @@ export function StockWatchlistRail({
   };
 
   return (
-    <section aria-label={lang === "vi" ? "Cổ phiếu theo dõi" : "Stock watchlist"}>
+    <section
+      className="panel-card p-4 reveal-item"
+      style={{ animationDelay: "180ms" }}
+      aria-label={lang === "vi" ? "Cổ phiếu theo dõi" : "Stock watchlist"}
+    >
       <div
-        className="border-t-2 pt-3 mb-2 flex items-center justify-between gap-2"
-        style={{ borderColor: "var(--line-strong)" }}
+        className="pb-2.5 mb-2.5 border-b-2 flex items-center justify-between gap-2"
+        style={{ borderColor: "var(--accent-amber)" }}
       >
         <div className="flex items-baseline gap-2 min-w-0">
           <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
@@ -222,14 +226,13 @@ export function StockWatchlistRail({
             value={input}
             onChange={(e) => setInput(e.target.value.toUpperCase())}
             placeholder={lang === "vi" ? "Thêm mã (vd. SSI, VNM)" : "Add ticker (e.g. SSI)"}
-            className="flex-1 min-w-0 min-h-[36px] px-2.5 text-[13px] border bg-transparent"
+            className="flex-1 min-w-0 min-h-[36px] px-2.5 rounded-lg text-[13px] border bg-transparent"
             style={{ borderColor: "var(--line)", color: "var(--ink)" }}
           />
           <button
             type="submit"
             disabled={submitting || !input.trim()}
-            className="min-h-[36px] px-3 text-[12px] font-bold uppercase tracking-[0.04em] cursor-pointer disabled:opacity-45"
-            style={{ background: "var(--ink)", color: "var(--bg)" }}
+            className="cta-pill min-h-[36px] px-3.5 rounded-lg text-[12px] font-bold uppercase tracking-[0.04em] cursor-pointer disabled:opacity-45"
           >
             {lang === "vi" ? "Thêm" : "Add"}
           </button>

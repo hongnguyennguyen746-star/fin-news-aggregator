@@ -22,7 +22,7 @@ export function MarketTickerStrip({
   return (
     <div
       className="w-full border-b"
-      style={{ background: "#12161F", borderColor: "#1E2430", color: "#E8ECF3" }}
+      style={{ background: "#091525", borderColor: "#173049", color: "#E2E8F0" }}
       aria-label={lang === "vi" ? "Chỉ số thị trường và vĩ mô toàn cầu" : "Market and global macro indices"}
     >
       <div className="w-full px-4 sm:px-6 lg:px-8 min-h-[36px] flex items-center justify-between gap-3">
@@ -42,7 +42,7 @@ export function MarketTickerStrip({
               {topIndices.map((idx) => {
                 const up = idx.change > 0;
                 const down = idx.change < 0;
-                const tone = up ? "#4CC79A" : down ? "#FF8A80" : "#9BA4B5";
+                const tone = up ? "#34D399" : down ? "#FB7185" : "#94A3B8";
                 const arrow = up ? "▲" : down ? "▼" : "—";
                 const sign = up ? "+" : "";
                 return (
@@ -73,7 +73,7 @@ export function MarketTickerStrip({
               {macro.map((m) => {
                 const up = m.pctChange > 0.004;
                 const down = m.pctChange < -0.004;
-                const tone = up ? "#4CC79A" : down ? "#FF8A80" : "#9BA4B5";
+                const tone = up ? "#34D399" : down ? "#FB7185" : "#94A3B8";
                 const arrow = up ? "▲" : down ? "▼" : "—";
                 const sign = up ? "+" : "";
                 const formatted = m.price.toLocaleString("en-US", {

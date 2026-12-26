@@ -165,6 +165,10 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
     - `lookup_free_alternate_coverage()` trong `src/deep_analyze.py`: khi bài chính bị `paywall=True` hoặc không có `full_text`/`snippet`, tự dò **Google News RSS công khai** (lọc whitelist nguồn miễn phí uy tín, loại `bloomberg/ft/wsj/nikkei/economist`, loại stub trùng tiêu đề) để tìm bài đối chiếu miễn phí gắn nhãn **`(miễn phí đối chiếu)`**.
     - `src/ingest.py` (`[5/5]`) & `.github/workflows/ingest.yml`: tự chạy Deep Analyst v2 + Free Lookup ở cuối mỗi đợt ingest (`daily_feed` → `perspective` → `timeline_only`, mặc định `--deep-limit 12`, cờ `--no-deep` khi muốn bỏ qua).
     - Kiểm chứng: **50/50 pytest pass** (`test_deep_analyze.py` 6/6); chạy bù thêm **6/6** bài `perspective`/`timeline_only` đã duyệt (`31s`, nâng tổng **13/13** bài approved có `deep_analysis_json`, giữ trung thực `ratios=0` và không bịa khi bài paywall không tìm thấy snippet miễn phí hợp lệ).
+  - **Đổi giao diện sang `Navy & Emerald Fintech-Editorial`:**
+    - Bảng màu mới Light (`#F2F5F9` nền dịu, `#FFFFFF` thẻ nổi `12px`, gradient masthead `#0B192C → #0F2942 → #0D3B4C` + viền teal `#14B8A6`, nhấn `#0F766E` / amber `#B45309` / đỏ `#DC2626`) và Dark (`#090F1A` nền midnight, `#101A2B` thẻ nổi, teal `#2DD4BF` / amber `#FBBF24` / rose `#FB7185`, nút `.cta-pill` đổi chữ `#06202B` đạt tương phản cao).
+    - **6 màu tag chuyên mục riêng biệt** (`cat-macro`, `cat-banking`, `cat-fiscal`, `cat-trade_fdi`, `cat-markets`, `cat-global`), badge vàng **`TIÊU ĐIỂM`** + bottom gradient scrim trên Hero, thẻ nâng nhẹ `translateY(-2px)` + viền sáng teal khi hover, animation `reveal-item` xếp tầng và đồng bộ cả `/news/[id]`.
+    - Kiểm chứng: `next build` pass (`/` `118 kB`, `/news/[id]` `114 kB`); `1920×1080` Light/Dark/cuộn `y=350` (lề đối xứng `32px/32px`, Row 1: 3 thẻ `382.3px`, Row 2: 2 thẻ `583.4px`, 0 xuyên nền sticky bar), `/news/...c-117`, Mobile `375×812` (0 tràn ngang), `0` console errors.
 
 ---
 

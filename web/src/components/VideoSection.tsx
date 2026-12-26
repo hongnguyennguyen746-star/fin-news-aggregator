@@ -22,15 +22,19 @@ export function VideoSection({
   const unavailable = data?.unavailableChannels || [];
 
   return (
-    <section aria-label={lang === "vi" ? "Video nổi bật" : "Featured videos"}>
+    <section
+      className="panel-card p-4 reveal-item"
+      style={{ animationDelay: "120ms" }}
+      aria-label={lang === "vi" ? "Video nổi bật" : "Featured videos"}
+    >
       <div
-        className="border-t-2 pt-3 mb-3 flex items-baseline justify-between gap-2"
-        style={{ borderColor: "var(--line-strong)" }}
+        className="pb-2.5 mb-3 border-b-2 flex items-baseline justify-between gap-2"
+        style={{ borderColor: "var(--accent)" }}
       >
         <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
           {lang === "vi" ? "Video nổi bật" : "Featured videos"}
         </h2>
-        <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+        <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
           VTV24 · TCBS · CNBC
         </span>
       </div>
@@ -49,8 +53,8 @@ export function VideoSection({
                 href={video.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative block mb-2 overflow-clip aspect-[16/9] w-full"
-                style={{ background: "var(--surface)" }}
+                className="relative block mb-2 rounded-lg overflow-clip aspect-[16/9] w-full"
+                style={{ background: "var(--surface-subtle)" }}
                 aria-label={`${video.channelName}: ${video.title}`}
               >
                 <NewsThumbnail
@@ -60,8 +64,8 @@ export function VideoSection({
                 />
                 <span
                   aria-hidden="true"
-                  className="play-badge absolute bottom-2 left-2 inline-flex items-center justify-center w-7 h-7"
-                  style={{ background: "rgba(11, 13, 18, 0.85)", color: "#FFFFFF" }}
+                  className="play-badge absolute bottom-2 left-2 rounded-md inline-flex items-center justify-center w-7 h-7"
+                  style={{ background: "rgba(11, 25, 44, 0.88)", color: "#FFFFFF" }}
                 >
                   <Play size={13} fill="currentColor" />
                 </span>
