@@ -22,14 +22,10 @@ export function VideoSection({
   const unavailable = data?.unavailableChannels || [];
 
   return (
-    <section
-      className="panel-card p-4 reveal-item"
-      style={{ animationDelay: "120ms" }}
-      aria-label={lang === "vi" ? "Video nổi bật" : "Featured videos"}
-    >
+    <section aria-label={lang === "vi" ? "Video nổi bật" : "Featured videos"}>
       <div
-        className="pb-2.5 mb-3 border-b-2 flex items-baseline justify-between gap-2"
-        style={{ borderColor: "var(--accent)" }}
+        className="border-t-2 pt-3 mb-3 flex items-baseline justify-between gap-2"
+        style={{ borderColor: "var(--line-strong)" }}
       >
         <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
           {lang === "vi" ? "Video nổi bật" : "Featured videos"}
@@ -53,7 +49,7 @@ export function VideoSection({
                 href={video.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="thumb-frame relative block mb-2 rounded-lg overflow-clip aspect-[16/9] w-full"
+                className="thumb-frame relative block mb-2 overflow-clip aspect-[16/9] w-full"
                 style={{ background: "var(--surface-subtle)" }}
                 aria-label={`${video.channelName}: ${video.title}`}
               >

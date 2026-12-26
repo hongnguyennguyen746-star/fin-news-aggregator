@@ -84,7 +84,7 @@ export function NewsDetailClient({
           {lang === "vi" ? "Quay lại bản tin" : "Back to briefing"}
         </Link>
 
-        <article className="panel-card p-5 sm:p-8 reveal-item">
+        <article className="pt-2">
           <div className="flex flex-wrap items-center gap-2 mb-3 text-[13px] font-semibold">
             <span className={`cat-pill ${cat.pillClass}`}>{lang === "vi" ? cat.vi : cat.en}</span>
             {topicLabel && item.storyline_slug ? (

@@ -73,13 +73,10 @@ export function StockWatchlistRail({
   };
 
   return (
-    <section
-      className="panel-card p-4 reveal-item"
-      style={{ animationDelay: "180ms" }}
-      aria-label={lang === "vi" ? "Cổ phiếu theo dõi" : "Stock watchlist"}
-    >
+    <section aria-label={lang === "vi" ? "Cổ phiếu theo dõi" : "Stock watchlist"}>
       <div
-        className="watchlist-header-bar pb-2.5 mb-2.5 border-b-2 flex items-center justify-between gap-2"
+        className="border-t-2 pt-3 mb-2.5 flex items-center justify-between gap-2"
+        style={{ borderColor: "var(--line-strong)" }}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -169,7 +166,7 @@ export function StockWatchlistRail({
             : "No tickers yet. Add one below to track."}
         </p>
       ) : (
-        <ul className="space-y-1">
+        <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
           {symbols.map((sym) => {
             const q = bySym.get(sym);
             const up = q ? q.change > 0 : false;
