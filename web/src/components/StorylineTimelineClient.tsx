@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { ClusterRecord, StorylineSummary } from "@/lib/db";
+import { formatDisplayDate } from "@/lib/format";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
 
 export function StorylineTimelineClient({
@@ -69,7 +70,7 @@ export function StorylineTimelineClient({
                     </span>
                     <span style={{ color: "var(--muted)" }}>·</span>
                     <span className="tabular-nums" style={{ color: "var(--muted)" }}>
-                      {(ev.published_at || ev.edition_date || "").slice(0, 10)}
+                      {formatDisplayDate(ev.published_at || ev.edition_date, lang)}
                     </span>
                     <span style={{ color: "var(--muted)" }}>·</span>
                     <span style={{ color: "var(--muted)" }}>{ev.primary_source_name}</span>

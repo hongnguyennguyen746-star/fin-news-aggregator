@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ClusterRecord, StorylineSummary } from "@/lib/db";
 import { resolveCategory, type CategoryId } from "@/lib/categories";
+import { dedupeHomepageClusters } from "@/lib/format";
 import {
   DEFAULT_WATCHLIST,
   MAX_WATCHLIST_SYMBOLS,
@@ -187,7 +188,7 @@ export function NewsBriefClient({
   };
 
   const dailyClusters = useMemo(
-    () => clusters.filter((c) => c.bucket === "daily_feed"),
+    () => dedupeHomepageClusters(clusters.filter((c) => c.bucket === "daily_feed")),
     [clusters]
   );
 
@@ -330,15 +331,14 @@ export function NewsBriefClient({
 
             return (
               <article
-                className="editorial-card pb-7 mb-7 border-b grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+                className="editorial-card hero-rule pt-5 pb-7 mb-7 border-b grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
                 style={{ borderColor: "var(--line)" }}
               >
                 <div className="lg:col-span-6 flex flex-col min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-2.5 text-[11px] font-bold uppercase tracking-[0.08em]">
-                    <span style={{ color: "var(--ink)" }}>
+                  <div className="flex flex-wrap items-center gap-2.5 mb-3">
+                    <span className="featured-kicker">
                       {lang === "vi" ? "Tiêu điểm" : "Featured"}
                     </span>
-                    <span aria-hidden="true" style={{ color: "var(--muted)" }}>·</span>
                     <button
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
@@ -425,7 +425,7 @@ export function NewsBriefClient({
                 return (
                   <article
                     key={item.id}
-                    className={`editorial-card pb-5 border-b ${smSpan} ${wideSpan} ${
+                    className={`editorial-card story-card-accent pt-2.5 pb-5 border-b ${smSpan} ${wideSpan} ${
                       useSplitOnSm
                         ? "grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-3 items-start"
                         : useSplitSmOnly
@@ -607,7 +607,7 @@ export function NewsBriefClient({
                         {group.items.map((item) => {
                           const title = lang === "vi" ? item.title_vi : item.title_en;
                           return (
-                            <li key={item.id} className="editorial-card py-2.5">
+                            <li key={item.id} className="editorial-card rail-interactive py-2.5 pr-1">
                               <Link href={`/news/${encodeURIComponent(item.id)}`} className="block group">
                                 <span
                                   className="font-editorial headline-reveal text-[14.5px] leading-[1.36] font-semibold line-clamp-3"
@@ -637,15 +637,12 @@ export function NewsBriefClient({
                 </h2>
                 <ol className="divide-y" style={{ borderColor: "var(--line)" }}>
                   {watchNextItems.map((w, idx) => (
-                    <li key={idx} className="editorial-card py-2.5">
+                    <li key={idx} className="editorial-card rail-interactive py-2.5 pr-1">
                       <Link
                         href={`/news/${encodeURIComponent(w.id)}`}
                         className="flex items-start gap-2.5 group"
                       >
-                        <span
-                          className="font-editorial text-[15px] font-bold shrink-0 tabular-nums leading-[1.35] w-6"
-                          style={{ color: "var(--accent)" }}
-                        >
+                        <span className="index-chip shrink-0 tabular-nums mt-0.5">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <span
@@ -681,7 +678,7 @@ export function NewsBriefClient({
                 </div>
                 <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
                   {storylines.slice(0, 6).map((s) => (
-                    <li key={s.slug} className="editorial-card py-2.5">
+                    <li key={s.slug} className="editorial-card rail-interactive py-2.5 pr-1">
                       <Link
                         href={`/storylines/${encodeURIComponent(s.slug)}`}
                         className="flex items-center justify-between gap-3 group"

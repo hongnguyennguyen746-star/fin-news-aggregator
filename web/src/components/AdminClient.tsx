@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Check, EyeOff, GitMerge, LogOut, Pencil, Send } from "lucide-react";
 import type { ClusterRecord, EditionRecord, FeedHealthRow } from "@/lib/db";
+import type { TransmissionStep } from "@/lib/topics";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
 
 type AdminTab = "daily_feed" | "watchlist" | "perspective" | "timeline_only" | "filtered_out" | "health";
@@ -28,7 +29,12 @@ export function AdminClient({
   const [tab, setTab] = useState<AdminTab>("daily_feed");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState({ title_en: "", title_vi: "", storyline_slug: "" });
+  const [editForm, setEditForm] = useState<{
+    title_en: string;
+    title_vi: string;
+    storyline_slug: string;
+    transmission_chain: TransmissionStep[];
+  }>({ title_en: "", title_vi: "", storyline_slug: "", transmission_chain: [] });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -135,6 +141,7 @@ export function AdminClient({
       title_en: c.title_en,
       title_vi: c.title_vi,
       storyline_slug: c.storyline_slug || "",
+      transmission_chain: c.transmission_chain ? c.transmission_chain.map((s) => ({ ...s })) : [],
     });
   }
 
@@ -412,6 +419,132 @@ export function AdminClient({
                             onChange={(e) => setEditForm((f) => ({ ...f, storyline_slug: e.target.value }))}
                             placeholder="storyline-slug (optional)"
                           />
+
+                          <div className="pt-2 border-t space-y-2" style={{ borderColor: "var(--line)" }}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted)" }}>
+                                Chuỗi truyền dẫn ({editForm.transmission_chain.length}/4 bước)
+                              </span>
+                              {editForm.transmission_chain.length < 4 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setEditForm((f) => ({
+                                      ...f,
+                                      transmission_chain: [
+                                        ...f.transmission_chain,
+                                        { label_vi: "", detail_vi: "", label_en: "", detail_en: "", kind: "inference" },
+                                      ],
+                                    }))
+                                  }
+                                  className="text-xs font-semibold px-2 py-0.5 border cursor-pointer"
+                                  style={{ borderColor: "var(--line)", color: "var(--accent)" }}
+                                >
+                                  + Thêm bước
+                                </button>
+                              )}
+                            </div>
+
+                            {editForm.transmission_chain.map((step, sIdx) => (
+                              <div
+                                key={sIdx}
+                                className="p-2.5 border space-y-1.5 text-xs"
+                                style={{ borderColor: "var(--line)", background: "var(--bg)" }}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <select
+                                    value={step.kind}
+                                    onChange={(e) => {
+                                      const nextKind = e.target.value === "fact" ? "fact" : "inference";
+                                      setEditForm((f) => ({
+                                        ...f,
+                                        transmission_chain: f.transmission_chain.map((it, i) =>
+                                          i === sIdx ? { ...it, kind: nextKind } : it
+                                        ),
+                                      }));
+                                    }}
+                                    className="px-2 py-1 border text-xs"
+                                    style={{ borderColor: "var(--line)", background: "var(--surface)" }}
+                                  >
+                                    <option value="fact">Bước {sIdx + 1}: Dữ kiện (fact)</option>
+                                    <option value="inference">Bước {sIdx + 1}: Suy luận (inference)</option>
+                                  </select>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditForm((f) => ({
+                                        ...f,
+                                        transmission_chain: f.transmission_chain.filter((_, i) => i !== sIdx),
+                                      }))
+                                    }
+                                    className="text-xs cursor-pointer hover:underline"
+                                    style={{ color: "var(--negative)" }}
+                                  >
+                                    Xóa
+                                  </button>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                  <input
+                                    className="px-2 py-1 border text-xs"
+                                    style={{ borderColor: "var(--line)", background: "var(--surface)" }}
+                                    value={step.label_vi}
+                                    onChange={(e) =>
+                                      setEditForm((f) => ({
+                                        ...f,
+                                        transmission_chain: f.transmission_chain.map((it, i) =>
+                                          i === sIdx ? { ...it, label_vi: e.target.value } : it
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Nhãn VI (2-5 từ)"
+                                  />
+                                  <input
+                                    className="px-2 py-1 border text-xs"
+                                    style={{ borderColor: "var(--line)", background: "var(--surface)" }}
+                                    value={step.detail_vi}
+                                    onChange={(e) =>
+                                      setEditForm((f) => ({
+                                        ...f,
+                                        transmission_chain: f.transmission_chain.map((it, i) =>
+                                          i === sIdx ? { ...it, detail_vi: e.target.value } : it
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Giải thích VI (1 dòng)"
+                                  />
+                                  <input
+                                    className="px-2 py-1 border text-xs"
+                                    style={{ borderColor: "var(--line)", background: "var(--surface)" }}
+                                    value={step.label_en}
+                                    onChange={(e) =>
+                                      setEditForm((f) => ({
+                                        ...f,
+                                        transmission_chain: f.transmission_chain.map((it, i) =>
+                                          i === sIdx ? { ...it, label_en: e.target.value } : it
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Label EN (2-5 words)"
+                                  />
+                                  <input
+                                    className="px-2 py-1 border text-xs"
+                                    style={{ borderColor: "var(--line)", background: "var(--surface)" }}
+                                    value={step.detail_en}
+                                    onChange={(e) =>
+                                      setEditForm((f) => ({
+                                        ...f,
+                                        transmission_chain: f.transmission_chain.map((it, i) =>
+                                          i === sIdx ? { ...it, detail_en: e.target.value } : it
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Detail EN (1 line)"
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
                           <div className="flex gap-2">
                             <button
                               type="button"
@@ -423,6 +556,7 @@ export function AdminClient({
                                     title_en: editForm.title_en,
                                     title_vi: editForm.title_vi,
                                     storyline_slug: editForm.storyline_slug.trim() || null,
+                                    transmission_chain: editForm.transmission_chain,
                                   },
                                   "Saved edits."
                                 )

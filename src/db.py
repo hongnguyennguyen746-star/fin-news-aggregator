@@ -64,11 +64,14 @@ class NewsDB:
             with self._conn.cursor() as cur:
                 cur.execute(sql_text)
                 cur.execute("ALTER TABLE clusters ADD COLUMN IF NOT EXISTS deep_analysis_json TEXT NOT NULL DEFAULT ''")
+                cur.execute("ALTER TABLE clusters ADD COLUMN IF NOT EXISTS transmission_chain_json TEXT NOT NULL DEFAULT '[]'")
         else:
             self._conn.executescript(sql_text)
             cols = {r["name"] for r in self._fetchall("PRAGMA table_info(clusters)")}
             if "deep_analysis_json" not in cols:
                 self._conn.execute("ALTER TABLE clusters ADD COLUMN deep_analysis_json TEXT NOT NULL DEFAULT ''")
+            if "transmission_chain_json" not in cols:
+                self._conn.execute("ALTER TABLE clusters ADD COLUMN transmission_chain_json TEXT NOT NULL DEFAULT '[]'")
         self._conn.commit()
 
     def seed_curated_storylines(self, storylines: list[Any]) -> None:
@@ -425,6 +428,7 @@ class NewsDB:
 
     def save_deep_analysis(self, db_cluster_id: str, payload: dict[str, Any]) -> None:
         title_vi = (payload.get("title_vi") or "").strip()
+        chain_json = json.dumps(payload.get("transmission_chain") or [], ensure_ascii=False)
         if title_vi:
             self._exec(
                 "UPDATE clusters SET "
@@ -432,6 +436,7 @@ class NewsDB:
                 "facts_en_json = ?, facts_vi_json = ?, "
                 "so_what_en = ?, so_what_vi = ?, "
                 "transmission_en_json = ?, transmission_vi_json = ?, "
+                "transmission_chain_json = ?, "
                 "winners_en_json = ?, winners_vi_json = ?, "
                 "losers_en_json = ?, losers_vi_json = ?, "
                 "watch_next_en_json = ?, watch_next_vi_json = ?, "
@@ -447,6 +452,7 @@ class NewsDB:
                     payload["so_what_vi"],
                     json.dumps(payload["transmission_en"], ensure_ascii=False),
                     json.dumps(payload["transmission_vi"], ensure_ascii=False),
+                    chain_json,
                     json.dumps(payload["winners_en"], ensure_ascii=False),
                     json.dumps(payload["winners_vi"], ensure_ascii=False),
                     json.dumps(payload["losers_en"], ensure_ascii=False),
@@ -464,6 +470,7 @@ class NewsDB:
                 "facts_en_json = ?, facts_vi_json = ?, "
                 "so_what_en = ?, so_what_vi = ?, "
                 "transmission_en_json = ?, transmission_vi_json = ?, "
+                "transmission_chain_json = ?, "
                 "winners_en_json = ?, winners_vi_json = ?, "
                 "losers_en_json = ?, losers_vi_json = ?, "
                 "watch_next_en_json = ?, watch_next_vi_json = ?, "
@@ -478,6 +485,7 @@ class NewsDB:
                     payload["so_what_vi"],
                     json.dumps(payload["transmission_en"], ensure_ascii=False),
                     json.dumps(payload["transmission_vi"], ensure_ascii=False),
+                    chain_json,
                     json.dumps(payload["winners_en"], ensure_ascii=False),
                     json.dumps(payload["winners_vi"], ensure_ascii=False),
                     json.dumps(payload["losers_en"], ensure_ascii=False),

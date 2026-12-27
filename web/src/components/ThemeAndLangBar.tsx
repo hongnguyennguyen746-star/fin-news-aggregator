@@ -146,7 +146,7 @@ export function Masthead({
   return (
     <header
       className="w-full sticky top-0 z-50 isolate"
-      style={{ backgroundColor: "#0F1E33", transform: "translateZ(0)" }}
+      style={{ backgroundColor: "#081829", transform: "translateZ(0)" }}
     >
       {/* Tier 1: Solid Editorial Navy Masthead */}
       <div className="w-full masthead-bar text-white">
@@ -157,7 +157,7 @@ export function Masthead({
               className="font-editorial text-[26px] font-bold tracking-[-0.02em] leading-none inline-flex items-center min-h-[44px] text-white hover:opacity-90"
             >
               <span>
-                Fin<span style={{ color: "#5EEAD4" }}>Brief</span>
+                Fin<span style={{ color: "#4FE0CC" }}>Brief</span>
               </span>
             </Link>
             <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-[0.12em] text-[#CBD5E1] border-l border-white/20 pl-3">

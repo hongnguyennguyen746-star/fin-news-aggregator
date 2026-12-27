@@ -609,6 +609,7 @@ def _score_batch_with_gemini(
         "STRICT TRUTH RULES:\n"
         "- NEVER invent numbers, dates, or opinions absent from evidence_text.\n"
         "- All future watch_next timeframes MUST be strictly after CURRENT_DATE (never write past years or quarters).\n"
+        "- NEVER drop estimate qualifiers ('ước', 'dự kiến', 'estimated', 'projected') from full-year or forecast figures.\n"
         "- If evidence_level is 'title_only', leave facts/so_what/transmission/winners/losers/watch_next EMPTY and set confidence='low'.\n"
         "- If there is no clear impact on Vietnam, leave so_what/transmission empty.\n"
         "- Preserve exact numbers and financial terms (bps, CPI, GDP, PMI, USD/VND, Fed).\n\n"

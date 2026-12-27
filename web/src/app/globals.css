@@ -1,88 +1,142 @@
 @import "tailwindcss";
 
 /* 100% universally supported plain-hex theme tokens (NO light-dark(), NO :has() required).
- * Palette: strictly Navy, Teal, and neutral grays; Green/Red reserved solely for market up/down. */
+ * Upgraded Fintech-Editorial broadsheet palette: deep Navy, crisp Teal, restrained Warm Amber,
+ * and clean Slate paper. Green/Red reserved strictly for market up/down. */
 :root {
   color-scheme: light;
 
-  --bg: #FAFBFD;
+  --bg: #F3F6F9;
   --surface: #FFFFFF;
-  --surface-subtle: #F1F5F9;
-  --navy: #0F1E33;
-  --ink: #0F172A;
-  --muted: #475569;
-  --line: #DCE3EC;
-  --line-strong: #0F1E33;
-  --accent: #0F766E;
-  --accent-hover: #115E59;
+  --surface-subtle: #E8EFF5;
+  --row-hover-bg: #FFFFFF;
+  --navy: #0A1F33;
+  --ink: #0A1F33;
+  --muted: #4A5D70;
+  --line: #CFDCE6;
+  --line-strong: #0A1F33;
+  --accent: #0B6B63;
+  --accent-bright: #14B8A6;
+  --accent-hover: #08504A;
+  --accent-soft: #E3F6F3;
+  --amber: #B45309;
+  --amber-soft: #FEF3C7;
+  --amber-border: #F59E0B;
 
-  /* Strictly for market up/down and positive/negative impact */
-  --positive: #047857;
-  --negative: #B91C1C;
+  /* Strictly for market up/down */
+  --positive: #059669;
+  --positive-soft: #ECFDF5;
+  --negative: #DC2626;
+  --negative-soft: #FEF2F2;
 
-  --cta-bg: #0F1E33;
+  --cta-bg: #0A1F33;
   --cta-ink: #FFFFFF;
 
   --bar-bg: #FFFFFF;
-  --bar-border: #DCE3EC;
-  --bar-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+  --bar-border: #CFDCE6;
+  --bar-shadow: 0 2px 10px rgba(10, 31, 51, 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --bg: #0A111D;
-    --surface: #0F1929;
-    --surface-subtle: #162338;
-    --navy: #070E18;
+    --bg: #07111E;
+    --surface: #0D1C30;
+    --surface-subtle: #132842;
+    --row-hover-bg: #11243B;
+    --navy: #050D17;
     --ink: #F1F5F9;
-    --muted: #94A3B8;
-    --line: #1E2E46;
-    --line-strong: #2DD4BF;
-    --accent: #2DD4BF;
-    --accent-hover: #5EEAD4;
+    --muted: #9FB2C5;
+    --line: #1E354E;
+    --line-strong: #4FE0CC;
+    --accent: #4FE0CC;
+    --accent-bright: #2DD4BF;
+    --accent-hover: #7CF0DF;
+    --accent-soft: rgba(79, 224, 204, 0.14);
+    --amber: #FFD27A;
+    --amber-soft: rgba(255, 210, 122, 0.15);
+    --amber-border: rgba(255, 210, 122, 0.45);
 
     --positive: #34D399;
+    --positive-soft: rgba(52, 211, 153, 0.14);
     --negative: #FB7185;
+    --negative-soft: rgba(251, 113, 133, 0.14);
 
-    --cta-bg: #2DD4BF;
-    --cta-ink: #06202B;
+    --cta-bg: #4FE0CC;
+    --cta-ink: #061A26;
 
-    --bar-bg: #0C1524;
-    --bar-border: #1E2E46;
-    --bar-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+    --bar-bg: #0A1829;
+    --bar-border: #1E354E;
+    --bar-shadow: 0 2px 14px rgba(0, 0, 0, 0.42);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0A111D;
-  --surface: #0F1929;
-  --surface-subtle: #162338;
-  --navy: #070E18;
+  --bg: #07111E;
+  --surface: #0D1C30;
+  --surface-subtle: #132842;
+  --row-hover-bg: #11243B;
+  --navy: #050D17;
   --ink: #F1F5F9;
-  --muted: #94A3B8;
-  --line: #1E2E46;
-  --line-strong: #2DD4BF;
-  --accent: #2DD4BF;
-  --accent-hover: #5EEAD4;
+  --muted: #9FB2C5;
+  --line: #1E354E;
+  --line-strong: #4FE0CC;
+  --accent: #4FE0CC;
+  --accent-bright: #2DD4BF;
+  --accent-hover: #7CF0DF;
+  --accent-soft: rgba(79, 224, 204, 0.14);
+  --amber: #FFD27A;
+  --amber-soft: rgba(255, 210, 122, 0.15);
+  --amber-border: rgba(255, 210, 122, 0.45);
 
   --positive: #34D399;
+  --positive-soft: rgba(52, 211, 153, 0.14);
   --negative: #FB7185;
+  --negative-soft: rgba(251, 113, 133, 0.14);
 
-  --cta-bg: #2DD4BF;
-  --cta-ink: #06202B;
+  --cta-bg: #4FE0CC;
+  --cta-ink: #061A26;
 
-  --bar-bg: #0C1524;
-  --bar-border: #1E2E46;
-  --bar-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+  --bar-bg: #0A1829;
+  --bar-border: #1E354E;
+  --bar-shadow: 0 2px 14px rgba(0, 0, 0, 0.42);
 }
 
+/* Masthead: deep oceanic navy gradient + refined luminous teal bottom hairline */
 .masthead-bar {
-  background-color: #0F1E33;
-  border-bottom: 1px solid #1E3554;
+  position: relative;
+  background: linear-gradient(96deg, #081829 0%, #0C2540 54%, #0D3548 100%);
+  border-bottom: 2px solid #14B8A6;
+  overflow: hidden;
+}
+
+@keyframes finbrief-masthead-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .masthead-bar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    width: 30%;
+    background: linear-gradient(90deg, transparent, #4FE0CC, #FFD27A, transparent);
+    animation: finbrief-masthead-sweep 7.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+
+.ticker-bar {
+  background: linear-gradient(90deg, #06111E 0%, #091A2E 50%, #06111E 100%);
+  border-color: #18324C;
+  color: #E2E8F0;
 }
 
 .surface-bar {
@@ -149,16 +203,16 @@ body {
 :root[data-theme="dark"] .icon-for-dark { display: inline-flex; }
 :root[data-theme="dark"] .icon-for-light { display: none; }
 
-/* Flat editorial category kicker (replaces rainbow pills) */
+/* Refined editorial kickers & featured badge */
 .cat-kicker {
   display: inline-flex;
   align-items: center;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
-  transition: color 150ms ease;
+  transition: color 150ms ease, letter-spacing 180ms ease;
 }
 
 .cat-kicker:hover {
@@ -167,46 +221,188 @@ body {
   text-underline-offset: 3px;
 }
 
+.featured-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  background-color: var(--amber-soft);
+  border-left: 2px solid var(--amber-border);
+  color: var(--amber);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .cta-btn {
   background-color: var(--cta-bg);
   color: var(--cta-ink);
-  transition: opacity 150ms ease;
+  transition: opacity 150ms ease, transform 160ms ease;
 }
 
 .cta-btn:hover {
-  opacity: 0.9;
+  opacity: 0.92;
+  transform: translateY(-1px);
 }
 
-/* Subtle editorial image hover zoom (no sheen/glow) */
+/* Hero top gradient rule + photo card lift & zoom */
+.hero-rule {
+  position: relative;
+}
+
+.hero-rule::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #0B6B63 0%, #14B8A6 55%, #F59E0B 100%);
+}
+
+/* Secondary story card hover top bar sweep */
+.story-card-accent {
+  position: relative;
+  transition: background-color 200ms ease;
+}
+
+.story-card-accent::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+  transform: scaleX(0);
+  transform-origin: 0% 50%;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.story-card-accent:hover::before {
+  transform: scaleX(1);
+}
+
+/* Crisp editorial image hover zoom + subtle light sheen */
 .thumb-frame {
   position: relative;
   overflow: hidden;
+  transition: box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-card:hover .thumb-frame {
+  box-shadow: 0 10px 24px rgba(10, 31, 51, 0.14);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thumb-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.24) 50%, transparent 68%);
+    transform: translateX(-115%);
+    transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .editorial-card:hover .thumb-frame::after {
+    transform: translateX(115%);
+  }
 }
 
 .thumb-zoom {
-  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .editorial-card:hover .thumb-zoom {
-  transform: scale(1.03);
+  transform: scale(1.04);
 }
 
-/* Clean interactive stock row */
+/* Rail interactive rows: sliding teal vertical bar + gentle horizontal shift */
+.rail-interactive {
+  position: relative;
+  transition: background-color 170ms ease, padding-left 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rail-interactive::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2.5px;
+  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+  transform: scaleY(0);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rail-interactive:hover {
+  background-color: var(--row-hover-bg);
+  padding-left: 10px;
+}
+
+.rail-interactive:hover::before {
+  transform: scaleY(1);
+}
+
+/* Crisp Navy -> Teal editorial index badge for "Cần theo dõi tiếp" */
+.index-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  background: linear-gradient(135deg, #0A1F33, #0B6B63);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] .index-chip {
+  background: linear-gradient(135deg, #164E63, #2DD4BF);
+  color: #061A26;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .index-chip {
+    background: linear-gradient(135deg, #164E63, #2DD4BF);
+    color: #061A26;
+  }
+}
+
+.rail-interactive:hover .index-chip {
+  transform: scale(1.08);
+}
+
+/* Watchlist interactive rows + arrow lift */
 .stock-row {
-  transition: background-color 140ms ease;
+  transition: background-color 150ms ease, padding-left 180ms ease;
 }
 
 .stock-row:hover {
-  background-color: var(--surface-subtle);
+  background-color: var(--row-hover-bg);
 }
 
-/* Crisp editorial headline underline */
+.stock-arrow {
+  display: inline-block;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stock-row:hover .stock-arrow-up { transform: translateY(-2px); }
+.stock-row:hover .stock-arrow-down { transform: translateY(2px); }
+
+/* Crisp dual-stop editorial headline underline */
 .headline-reveal {
-  background-image: linear-gradient(var(--accent), var(--accent));
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-bright));
   background-repeat: no-repeat;
   background-position: 0 100%;
   background-size: 0% 1.5px;
-  transition: background-size 180ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms ease;
+  transition: background-size 220ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
   padding-bottom: 1px;
 }
 
@@ -218,15 +414,18 @@ body {
 }
 
 .play-badge {
-  transition: background-color 160ms ease;
+  transition: background-color 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
 }
 
 .editorial-card:hover .play-badge {
-  background-color: #0F766E !important;
+  background-color: #0B6B63 !important;
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.28);
 }
 
-/* Smooth GPU-accelerated sliding category tab indicator (motion-primitives inspired) */
+/* Smooth GPU-accelerated sliding category tab indicator */
 .tab-indicator {
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
               width 240ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, width;
@@ -234,45 +433,80 @@ body {
 
 /* Subtle market price-change flash (only fires when live quote changes) */
 @keyframes finbrief-flash-up {
-  0% { background-color: rgba(4, 120, 87, 0.18); }
+  0% { background-color: rgba(5, 150, 105, 0.22); }
   100% { background-color: transparent; }
 }
 
 @keyframes finbrief-flash-down {
-  0% { background-color: rgba(185, 28, 28, 0.18); }
+  0% { background-color: rgba(220, 38, 38, 0.22); }
   100% { background-color: transparent; }
 }
 
-.flash-up { animation: finbrief-flash-up 550ms ease-out; }
-.flash-down { animation: finbrief-flash-down 550ms ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .flash-up { animation: finbrief-flash-up 550ms ease-out; }
+  .flash-down { animation: finbrief-flash-down 550ms ease-out; }
+}
 
 .reading-progress-bar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 2px;
-  background-color: var(--accent);
+  height: 2.5px;
+  background: linear-gradient(90deg, #0B6B63, #14B8A6, #F59E0B);
   transform-origin: 0% 50%;
   z-index: 60;
   pointer-events: none;
 }
 
+/* Keep TransmissionChain connector beam alive for /news/[id] */
+.chain-connector {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--line);
+}
+
+@keyframes finbrief-chain-beam {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chain-connector::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, #14B8A6, transparent);
+    animation: finbrief-chain-beam 2.4s linear infinite;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .headline-reveal,
   .thumb-zoom,
+  .thumb-frame,
   .play-badge,
   .cat-kicker,
   .stock-row,
+  .stock-arrow,
   .cta-btn,
-  .tab-indicator {
+  .tab-indicator,
+  .story-card-accent::before,
+  .rail-interactive,
+  .rail-interactive::before,
+  .index-chip {
     transition: none !important;
   }
-  .editorial-card:hover .thumb-zoom {
+  .editorial-card:hover .thumb-zoom,
+  .editorial-card:hover .play-badge,
+  .cta-btn:hover,
+  .rail-interactive:hover .index-chip,
+  .stock-row:hover .stock-arrow-up,
+  .stock-row:hover .stock-arrow-down {
     transform: none !important;
   }
-  .flash-up,
-  .flash-down {
-    animation: none !important;
+  .rail-interactive:hover {
+    padding-left: 0 !important;
   }
 }

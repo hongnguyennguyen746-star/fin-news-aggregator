@@ -2,12 +2,8 @@
 
 import { Play } from "lucide-react";
 import type { VideoItem, VideosPayload } from "@/lib/market";
+import { formatDisplayDate } from "@/lib/format";
 import { NewsThumbnail } from "./NewsThumbnail";
-
-function formatVideoDate(iso: string): string {
-  if (!iso) return "";
-  return iso.slice(0, 10);
-}
 
 export function VideoSection({
   data,
@@ -73,7 +69,7 @@ export function VideoSection({
                 </span>
                 {video.publishedAt ? (
                   <span className="tabular-nums" style={{ color: "var(--muted)" }}>
-                    {formatVideoDate(video.publishedAt)}
+                    {formatDisplayDate(video.publishedAt, lang)}
                   </span>
                 ) : null}
               </div>

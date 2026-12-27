@@ -22,8 +22,7 @@ export function MarketTickerStrip({
 
   return (
     <div
-      className="w-full border-b"
-      style={{ background: "#091525", borderColor: "#173049", color: "#E2E8F0" }}
+      className="w-full border-b ticker-bar"
       aria-label={lang === "vi" ? "Chỉ số thị trường và vĩ mô toàn cầu" : "Market and global macro indices"}
     >
       <div className="w-full px-4 sm:px-6 lg:px-8 min-h-[36px] flex items-center justify-between gap-3">

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
+import type { TransmissionStep } from "./topics";
 
 export interface DeepAnalysis {
   evidence_used: "full_text" | "snippet" | "title_only";
@@ -62,6 +63,7 @@ export interface ClusterRecord {
   so_what_vi: string;
   transmission_en: string[];
   transmission_vi: string[];
+  transmission_chain: TransmissionStep[];
   winners_en: string[];
   winners_vi: string[];
   losers_en: string[];
@@ -217,6 +219,34 @@ function parseDeepAnalysis(raw: unknown): DeepAnalysis | null {
   }
 }
 
+function parseTransmissionChain(raw: unknown): TransmissionStep[] {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const out: TransmissionStep[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object") continue;
+      const obj = item as Record<string, unknown>;
+      const label_vi = String(obj.label_vi || "").trim();
+      const detail_vi = String(obj.detail_vi || "").trim();
+      const label_en = String(obj.label_en || "").trim();
+      const detail_en = String(obj.detail_en || "").trim();
+      if (!label_vi && !label_en) continue;
+      out.push({
+        label_vi: label_vi || label_en,
+        detail_vi: detail_vi || detail_en,
+        label_en: label_en || label_vi,
+        detail_en: detail_en || detail_vi,
+        kind: obj.kind === "fact" ? "fact" : "inference",
+      });
+    }
+    return out.slice(0, 4);
+  } catch {
+    return [];
+  }
+}
+
 function parseJsonArray(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
   if (typeof raw !== "string" || !raw.trim()) return [];
@@ -270,6 +300,7 @@ function mapClusterRow(row: Record<string, unknown>, refs: ArticleRef[]): Cluste
     so_what_vi: String(row.so_what_vi || ""),
     transmission_en: parseJsonArray(row.transmission_en_json),
     transmission_vi: parseJsonArray(row.transmission_vi_json),
+    transmission_chain: parseTransmissionChain(row.transmission_chain_json),
     winners_en: parseJsonArray(row.winners_en_json),
     winners_vi: parseJsonArray(row.winners_vi_json),
     losers_en: parseJsonArray(row.losers_en_json),
@@ -505,6 +536,7 @@ export async function updateClusterAdmin(
     title_en?: string;
     title_vi?: string;
     storyline_slug?: string | null;
+    transmission_chain?: TransmissionStep[];
   }
 ): Promise<void> {
   if (patch.storyline_slug) {
@@ -542,6 +574,20 @@ export async function updateClusterAdmin(
   if (patch.storyline_slug !== undefined) {
     sets.push("storyline_slug = ?");
     params.push(patch.storyline_slug || null);
+  }
+  if (patch.transmission_chain !== undefined) {
+    const cleanChain = patch.transmission_chain
+      .filter((s) => s && (String(s.label_vi || "").trim() || String(s.label_en || "").trim()))
+      .slice(0, 4)
+      .map((s) => ({
+        label_vi: String(s.label_vi || "").trim(),
+        detail_vi: String(s.detail_vi || "").trim(),
+        label_en: String(s.label_en || "").trim(),
+        detail_en: String(s.detail_en || "").trim(),
+        kind: s.kind === "fact" ? "fact" : "inference",
+      }));
+    sets.push("transmission_chain_json = ?");
+    params.push(JSON.stringify(cleanChain));
   }
   if (sets.length === 0) return;
 

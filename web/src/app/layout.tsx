@@ -5,7 +5,10 @@ const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap";
 
 export const metadata: Metadata = {
-  title: "FinBrief — Phân tích vĩ mô Việt Nam",
+  title: {
+    default: "FinBrief — Phân tích vĩ mô Việt Nam",
+    template: "%s | FinBrief",
+  },
   description:
     "Bản tin phân tích giúp bạn hiểu tin vĩ mô Việt Nam có nghĩa là gì: tăng trưởng, lạm phát, lãi suất, tỷ giá và dòng vốn lớn.",
   alternates: {

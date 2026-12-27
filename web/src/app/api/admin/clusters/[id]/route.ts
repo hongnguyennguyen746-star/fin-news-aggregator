@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { updateClusterAdmin } from "@/lib/db";
+import type { TransmissionStep } from "@/lib/topics";
 
 export async function PATCH(
   request: Request,
@@ -16,6 +17,7 @@ export async function PATCH(
     title_en?: string;
     title_vi?: string;
     storyline_slug?: string | null;
+    transmission_chain?: TransmissionStep[];
   };
   await updateClusterAdmin(decodeURIComponent(id), body);
   return NextResponse.json({ ok: true });

@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import type { ClusterRecord } from "@/lib/db";
 import { resolveCategory } from "@/lib/categories";
+import { formatDisplayDateTime } from "@/lib/format";
 import { NewsThumbnail } from "./NewsThumbnail";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
+import { TransmissionChain } from "./TransmissionChain";
 
 const CONFIDENCE_LABEL: Record<string, { vi: string; en: string }> = {
   low: { vi: "Độ chắc chắn: Thấp", en: "Confidence: Low" },
@@ -107,7 +109,7 @@ export function NewsDetailClient({
 
           <p className="text-[13px] tabular-nums mb-5 pb-4 border-b" style={{ color: "var(--muted)", borderColor: "var(--line)" }}>
             {item.primary_source_name}
-            {item.published_at ? ` · ${item.published_at.slice(0, 16).replace("T", " ")}` : ""}
+            {item.published_at ? ` · ${formatDisplayDateTime(item.published_at, lang)}` : ""}
           </p>
 
           {item.primary_image_url ? (
@@ -193,6 +195,12 @@ export function NewsDetailClient({
                   {lang === "vi" ? `Suy luận AI · ${conf.vi}` : `AI inference · ${conf.en}`}
                 </span>
               </div>
+
+              {!isTitleOnly && item.transmission_chain && item.transmission_chain.length > 0 ? (
+                <div className="mb-4">
+                  <TransmissionChain steps={item.transmission_chain} lang={lang} onNavy={false} />
+                </div>
+              ) : null}
 
               {transmission.length > 0 ? (
                 <ul className="space-y-2 mb-4 text-[15.5px] leading-[1.65]">

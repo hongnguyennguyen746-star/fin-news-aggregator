@@ -320,6 +320,103 @@ def find_related_clusters(
     return [pair[1] for pair in scored[:max_items]]
 
 
+_CHAIN_NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _normalize_number_forms(token: str) -> set[str]:
+    """Return canonical numeric representations across VN (36.555,48) and EN (36,555.48) formats."""
+    forms: set[str] = {token}
+    # Strip thousands separators and unify decimal to dot
+    if "." in token and "," in token:
+        if token.rfind(",") > token.rfind("."):
+            # VN format: 36.555,48
+            unified = token.replace(".", "").replace(",", ".")
+        else:
+            # EN format: 36,555.48
+            unified = token.replace(",", "")
+        forms.add(unified)
+        forms.add(unified.split(".")[0])
+    elif "," in token:
+        parts = token.split(",")
+        if len(parts) == 2 and len(parts[1]) in (1, 2):
+            # Likely VN decimal: 15,5 or 8,66
+            forms.add(f"{parts[0]}.{parts[1]}")
+            forms.add(parts[0])
+        else:
+            # Likely EN thousands: 36,555
+            forms.add(token.replace(",", ""))
+    elif "." in token:
+        parts = token.split(".")
+        if len(parts) == 2 and len(parts[1]) in (1, 2):
+            # Likely EN decimal: 15.5 or 8.66
+            forms.add(f"{parts[0]},{parts[1]}")
+            forms.add(parts[0])
+        else:
+            # Likely VN thousands: 36.555
+            forms.add(token.replace(".", ""))
+    return forms
+
+
+def extract_numeric_tokens(text: str) -> list[str]:
+    return _CHAIN_NUM_RE.findall(text or "")
+
+
+def validate_transmission_chain(
+    raw_chain: Any,
+    source_text: str,
+    evidence_used: str,
+    max_steps: int = 4,
+) -> list[dict[str, str]]:
+    """Keep only well-formed 2-4 step chains where EVERY number in 'fact' steps exists in source_text."""
+    if evidence_used == "title_only" or len(_clean_text(source_text)) < 100:
+        return []
+    if not isinstance(raw_chain, list):
+        return []
+
+    source_forms: set[str] = set()
+    for tok in extract_numeric_tokens(source_text):
+        source_forms.update(_normalize_number_forms(tok))
+
+    validated: list[dict[str, str]] = []
+    for entry in raw_chain:
+        if not isinstance(entry, dict):
+            continue
+        label_vi = _clean_text(str(entry.get("label_vi") or ""))
+        detail_vi = _clean_text(str(entry.get("detail_vi") or ""))
+        label_en = _clean_text(str(entry.get("label_en") or ""))
+        detail_en = _clean_text(str(entry.get("detail_en") or ""))
+        kind = str(entry.get("kind") or "inference").strip().lower()
+        if kind not in ("fact", "inference"):
+            kind = "inference"
+        if not (label_vi or label_en) or not (detail_vi or detail_en):
+            continue
+
+        if kind == "fact":
+            step_nums = extract_numeric_tokens(f"{label_vi} {detail_vi} {label_en} {detail_en}")
+            ungrounded = False
+            for num in step_nums:
+                cand_forms = _normalize_number_forms(num)
+                if not (cand_forms & source_forms):
+                    ungrounded = True
+                    break
+            if ungrounded:
+                continue
+
+        validated.append(
+            {
+                "label_vi": label_vi or label_en,
+                "detail_vi": detail_vi or detail_en,
+                "label_en": label_en or label_vi,
+                "detail_en": detail_en or detail_vi,
+                "kind": kind,
+            }
+        )
+        if len(validated) >= max_steps:
+            break
+
+    return validated if len(validated) >= 2 else []
+
+
 def _as_str_list(val: Any) -> list[str]:
     if isinstance(val, list):
         return [_clean_text(str(x)) for x in val if _clean_text(str(x))]
@@ -370,6 +467,7 @@ def deep_analyze_cluster(
             "so_what_vi": "Chưa đủ dữ kiện",
             "transmission_en": [],
             "transmission_vi": [],
+            "transmission_chain": [],
             "winners_en": [],
             "winners_vi": [],
             "losers_en": [],
@@ -411,6 +509,7 @@ def deep_analyze_cluster(
         '  "so_what_en": "2-3 crisp analytical sentences in English",\n'
         '  "transmission_vi": ["Cause -> Channel -> VN Effect (note lag/magnitude)"],\n'
         '  "transmission_en": ["Cause -> Channel -> VN Effect"],\n'
+        '  "transmission_chain": [{"label_vi": "Cụm ngắn 2-5 từ", "detail_vi": "1 dòng giải thích <= 16 từ", "label_en": "Short 2-5 word label", "detail_en": "1-line <= 16 words", "kind": "fact|inference"}],\n'
         '  "winners_vi": ["Specific beneficiary group + short mechanism"],\n'
         '  "winners_en": ["Specific beneficiary group + short mechanism"],\n'
         '  "losers_vi": ["Specific pressured group + short mechanism"],\n'
@@ -425,10 +524,12 @@ def deep_analyze_cluster(
         "STRICT TRUTH & HONESTY RULES:\n"
         "- NEVER invent numbers, dates, interest rates, or quotes not present in PRIMARY_EVIDENCE or RELATED_ARTICLES.\n"
         "- All future watch_next timeframes MUST be strictly after CURRENT_DATE (never write past years or quarters).\n"
+        "- NEVER drop estimate qualifiers ('ước', 'dự kiến', 'estimated', 'projected') from full-year or forecast figures.\n"
         "- Every number in ratios_vi/ratios_en MUST be computed solely from numbers explicitly present in the evidence text. Show the division clearly.\n"
         "- Avoid vague clichés like 'thúc đẩy tăng trưởng kinh tế' or 'hỗ trợ lĩnh vực ưu tiên' without explaining scale/mechanism.\n"
         "- Clearly separate observed facts (facts_*) from calculated ratios (ratios_*), analytical inference (transmission_*, winners_*, losers_*, counter_*), and future checkpoints (watch_next_*, falsifier_*).\n"
-        "- Preserve exact financial terms (bps, CPI, GDP, PMI, USD/VND, Fed, OMO, tín phiếu, NƠXH).\n\n"
+        "- Preserve exact financial terms (bps, CPI, GDP, PMI, USD/VND, Fed, OMO, tín phiếu, NƠXH).\n"
+        "- For transmission_chain: return 3-4 steps. Mark steps stating directly reported events/numbers as kind='fact' (EVERY number in a fact step MUST appear verbatim in PRIMARY_EVIDENCE or RELATED_ARTICLES); mark analytical projections/impacts as kind='inference'.\n\n"
         f"HEADLINE (VI): {target_row.get('title_vi', '')}\n"
         f"HEADLINE (EN): {target_row.get('title_en', '')}\n"
         f"PRIMARY SOURCE: {primary_source}\n"
@@ -473,6 +574,20 @@ def deep_analyze_cluster(
 
     title_vi_out = _clean_text(str(parsed.get("title_vi") or ""))
 
+    combined_source_text = "\n".join(
+        [
+            primary_evidence,
+            related_text if related_text != "(None)" else "",
+            str(target_row.get("title_vi") or ""),
+            str(target_row.get("title_en") or ""),
+        ]
+    )
+    validated_chain = validate_transmission_chain(
+        parsed.get("transmission_chain"),
+        combined_source_text,
+        evidence_used,
+    )
+
     return {
         "evidence_level": evidence_used,
         "confidence": conf,
@@ -483,6 +598,7 @@ def deep_analyze_cluster(
         "so_what_en": _clean_text(str(parsed.get("so_what_en") or "")),
         "transmission_vi": _as_str_list(parsed.get("transmission_vi")),
         "transmission_en": _as_str_list(parsed.get("transmission_en")),
+        "transmission_chain": validated_chain,
         "winners_vi": _as_str_list(parsed.get("winners_vi")),
         "winners_en": _as_str_list(parsed.get("winners_en")),
         "losers_vi": _as_str_list(parsed.get("losers_vi")),

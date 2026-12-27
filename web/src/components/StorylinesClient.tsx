@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { StorylineSummary } from "@/lib/db";
+import { formatDisplayDate } from "@/lib/format";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
 
 export function StorylinesClient({ storylines }: { storylines: StorylineSummary[] }) {
@@ -41,8 +42,8 @@ export function StorylinesClient({ storylines }: { storylines: StorylineSummary[
                     </h2>
                     <p className="text-[13px] tabular-nums mt-1.5" style={{ color: "var(--muted)" }}>
                       {lang === "vi"
-                        ? `${s.major_count} bước ngoặt · ${s.event_count} sự kiện · Cập nhật ${s.last_event_at.slice(0, 10)}`
-                        : `${s.major_count} major · ${s.event_count} events · Updated ${s.last_event_at.slice(0, 10)}`}
+                        ? `${s.major_count} bước ngoặt · ${s.event_count} sự kiện · Cập nhật ${formatDisplayDate(s.last_event_at, lang)}`
+                        : `${s.major_count} major · ${s.event_count} events · Updated ${formatDisplayDate(s.last_event_at, lang)}`}
                     </p>
                   </Link>
                 </li>

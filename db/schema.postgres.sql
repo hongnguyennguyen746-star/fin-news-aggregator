@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS clusters (
     so_what_vi TEXT NOT NULL DEFAULT '',
     transmission_en_json TEXT NOT NULL DEFAULT '[]',
     transmission_vi_json TEXT NOT NULL DEFAULT '[]',
+    transmission_chain_json TEXT NOT NULL DEFAULT '[]',
     winners_en_json TEXT NOT NULL DEFAULT '[]',
     winners_vi_json TEXT NOT NULL DEFAULT '[]',
     losers_en_json TEXT NOT NULL DEFAULT '[]',

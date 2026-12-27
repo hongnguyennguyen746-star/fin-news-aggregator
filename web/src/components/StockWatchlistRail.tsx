@@ -270,7 +270,7 @@ export function StockWatchlistRail({
                         className="font-semibold text-right whitespace-nowrap shrink-0 text-[11.5px] inline-flex items-baseline gap-0.5"
                         style={{ color: changeColor }}
                       >
-                        <span aria-hidden="true" className="text-[9.5px]">{arrow}</span>
+                        <span aria-hidden="true" className={`stock-arrow ${up ? "stock-arrow-up" : down ? "stock-arrow-down" : ""} text-[9.5px]`}>{arrow}</span>
                         <NumberFlow
                           value={q.pctChange}
                           locales="en-US"
