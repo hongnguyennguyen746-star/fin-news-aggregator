@@ -561,3 +561,172 @@ class NewsDB:
         params.append(db_cluster_id)
         self._exec(f"UPDATE clusters SET {set_sql} WHERE id = ?", tuple(params))
         self._conn.commit()
+
+    def get_seen_report_urls(self) -> set[str]:
+        rows = self._fetchall("SELECT canonical_url FROM reports")
+        return {str(r["canonical_url"]) for r in rows}
+
+    def get_existing_report_titles(self) -> list[tuple[str, str]]:
+        rows = self._fetchall("SELECT author_or_firm, title_vi FROM reports")
+        return [(str(r["author_or_firm"] or ""), str(r["title_vi"] or "")) for r in rows]
+
+    def upsert_report(self, report: dict[str, Any]) -> bool:
+        now = _now_iso()
+        canon = str(report["canonical_url"]).strip()
+        existing = self._fetchone("SELECT id FROM reports WHERE canonical_url = ? OR id = ?", (canon, report["id"]))
+        ai_flag = bool(report.get("ai_assisted", False))
+        pin_flag = bool(report.get("is_pinned", False))
+        takeaways_vi = json.dumps(report.get("takeaways_vi") or [], ensure_ascii=False)
+        takeaways_en = json.dumps(report.get("takeaways_en") or [], ensure_ascii=False)
+
+        if existing:
+            self._exec(
+                "UPDATE reports SET "
+                "author_or_firm = ?, topic_tag = ?, title_vi = ?, title_en = ?, "
+                "summary_vi = ?, summary_en = ?, takeaways_vi_json = ?, takeaways_en_json = ?, "
+                "evidence_level = ?, ai_assisted = ?, image_url = ?, report_url = ?, pdf_url = ?, "
+                "published_at = ? "
+                "WHERE id = ?",
+                (
+                    str(report["author_or_firm"]),
+                    str(report.get("topic_tag") or "macro"),
+                    str(report["title_vi"]),
+                    str(report["title_en"]),
+                    str(report.get("summary_vi") or ""),
+                    str(report.get("summary_en") or ""),
+                    takeaways_vi,
+                    takeaways_en,
+                    str(report.get("evidence_level") or "snippet"),
+                    ai_flag if self.is_postgres else int(ai_flag),
+                    str(report.get("image_url") or ""),
+                    str(report["report_url"]),
+                    str(report.get("pdf_url") or ""),
+                    report.get("published_at") or now,
+                    existing["id"],
+                ),
+            )
+            self._conn.commit()
+            return False
+
+        self._exec(
+            "INSERT INTO reports ("
+            "id, canonical_url, source_id, source_type, author_or_firm, region, topic_tag, "
+            "title_vi, title_en, summary_vi, summary_en, takeaways_vi_json, takeaways_en_json, "
+            "evidence_level, ai_assisted, image_url, report_url, pdf_url, published_at, "
+            "review_status, is_pinned, created_at"
+            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                str(report["id"]),
+                canon,
+                str(report["source_id"]),
+                str(report["source_type"]),
+                str(report["author_or_firm"]),
+                str(report.get("region") or "vn"),
+                str(report.get("topic_tag") or "macro"),
+                str(report["title_vi"]),
+                str(report["title_en"]),
+                str(report.get("summary_vi") or ""),
+                str(report.get("summary_en") or ""),
+                takeaways_vi,
+                takeaways_en,
+                str(report.get("evidence_level") or "snippet"),
+                ai_flag if self.is_postgres else int(ai_flag),
+                str(report.get("image_url") or ""),
+                str(report["report_url"]),
+                str(report.get("pdf_url") or ""),
+                report.get("published_at") or now,
+                str(report.get("review_status") or "approved"),
+                pin_flag if self.is_postgres else int(pin_flag),
+                now,
+            ),
+        )
+        self._conn.commit()
+        return True
+
+    def get_reports(self, include_hidden: bool = False, limit: int = 50) -> list[dict[str, Any]]:
+        if include_hidden:
+            return self._fetchall(
+                "SELECT * FROM reports ORDER BY is_pinned DESC, published_at DESC, created_at DESC LIMIT ?",
+                (limit,),
+            )
+        return self._fetchall(
+            "SELECT * FROM reports WHERE review_status = 'approved' "
+            "ORDER BY is_pinned DESC, published_at DESC, created_at DESC LIMIT ?",
+            (limit,),
+        )
+
+    def get_seen_politics_urls(self) -> set[str]:
+        rows = self._fetchall("SELECT canonical_url FROM politics_items")
+        return {str(r["canonical_url"]) for r in rows}
+
+    def get_existing_politics_titles(self) -> list[str]:
+        rows = self._fetchall("SELECT title_vi FROM politics_items ORDER BY published_at DESC LIMIT 200")
+        return [str(r["title_vi"] or "") for r in rows]
+
+    def upsert_politics_item(self, item: dict[str, Any]) -> bool:
+        now = _now_iso()
+        canon = str(item["canonical_url"]).strip()
+        existing = self._fetchone(
+            "SELECT id FROM politics_items WHERE canonical_url = ? OR id = ?",
+            (canon, item["id"]),
+        )
+        ai_flag = bool(item.get("ai_assisted", False))
+        if existing:
+            self._exec(
+                "UPDATE politics_items SET "
+                "source_name = ?, region = ?, topic_tag = ?, title_vi = ?, title_en = ?, "
+                "summary_vi = ?, summary_en = ?, ai_assisted = ?, image_url = ?, "
+                "article_url = ?, published_at = ? "
+                "WHERE id = ?",
+                (
+                    str(item["source_name"]),
+                    str(item["region"]),
+                    str(item.get("topic_tag") or "policy"),
+                    str(item["title_vi"]),
+                    str(item["title_en"]),
+                    str(item.get("summary_vi") or ""),
+                    str(item.get("summary_en") or ""),
+                    ai_flag if self.is_postgres else int(ai_flag),
+                    str(item.get("image_url") or ""),
+                    str(item["article_url"]),
+                    item.get("published_at") or now,
+                    existing["id"],
+                ),
+            )
+            self._conn.commit()
+            return False
+
+        self._exec(
+            "INSERT INTO politics_items ("
+            "id, canonical_url, source_id, source_name, region, topic_tag, "
+            "title_vi, title_en, summary_vi, summary_en, ai_assisted, "
+            "image_url, article_url, published_at, review_status, created_at"
+            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                str(item["id"]),
+                canon,
+                str(item["source_id"]),
+                str(item["source_name"]),
+                str(item["region"]),
+                str(item.get("topic_tag") or "policy"),
+                str(item["title_vi"]),
+                str(item["title_en"]),
+                str(item.get("summary_vi") or ""),
+                str(item.get("summary_en") or ""),
+                ai_flag if self.is_postgres else int(ai_flag),
+                str(item.get("image_url") or ""),
+                str(item["article_url"]),
+                item.get("published_at") or now,
+                str(item.get("review_status") or "approved"),
+                now,
+            ),
+        )
+        self._conn.commit()
+        return True
+
+    def get_politics_items(self, limit: int = 40) -> list[dict[str, Any]]:
+        return self._fetchall(
+            "SELECT * FROM politics_items WHERE review_status = 'approved' "
+            "ORDER BY published_at DESC, created_at DESC LIMIT ?",
+            (limit,),
+        )

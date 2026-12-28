@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 const GOOGLE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Lora:wght@600;700&display=swap";
 
 export const metadata: Metadata = {
   title: {

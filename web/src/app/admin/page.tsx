@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { isAdminAuthenticated, isAdminConfigured } from "@/lib/auth";
-import { getLatestEditionForAdmin } from "@/lib/db";
+import { getAdminReports, getLatestEditionForAdmin } from "@/lib/db";
 import { AdminClient } from "@/components/AdminClient";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +21,7 @@ export default async function AdminPage() {
         edition={null}
         clusters={[]}
         health={[]}
+        reports={[]}
       />
     );
   }
@@ -33,10 +34,14 @@ export default async function AdminPage() {
         edition={null}
         clusters={[]}
         health={[]}
+        reports={[]}
       />
     );
   }
-  const { edition, clusters, health } = await getLatestEditionForAdmin();
+  const [{ edition, clusters, health }, reports] = await Promise.all([
+    getLatestEditionForAdmin(),
+    getAdminReports(),
+  ]);
   return (
     <AdminClient
       authenticated={true}
@@ -44,6 +49,7 @@ export default async function AdminPage() {
       edition={edition}
       clusters={clusters}
       health={health}
+      reports={reports}
     />
   );
 }

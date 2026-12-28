@@ -5,7 +5,8 @@ export type CategoryId =
   | "fiscal"
   | "trade_fdi"
   | "markets"
-  | "global";
+  | "global"
+  | "politics";
 
 export interface CategoryDef {
   id: CategoryId;
@@ -23,6 +24,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "trade_fdi", vi: "Thương mại & FDI", en: "Trade & FDI", pillClass: "cat-trade_fdi", barClass: "cat-bar-trade_fdi" },
   { id: "markets", vi: "Chứng khoán & Dòng vốn", en: "Markets & Flows", pillClass: "cat-markets", barClass: "cat-bar-markets" },
   { id: "global", vi: "Tài chính quốc tế", en: "Global Finance", pillClass: "cat-global", barClass: "cat-bar-global" },
+  { id: "politics", vi: "Chính trị", en: "Politics", pillClass: "cat-macro", barClass: "cat-bar-macro" },
 ];
 
 const SLUG_TO_CATEGORY: Record<string, CategoryId> = {

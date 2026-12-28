@@ -48,14 +48,18 @@ fin-news-aggregator/
 │   └── superpowers/plans/          # Kế hoạch triển khai chi tiết từng giai đoạn
 ├── config/
 │   ├── sources.yaml                # 24 nguồn Global + VN (Tier 0/1/2, paywall, GNews fallback)
+│   ├── reports_sources.yaml        # Nguồn công khai 0đ cho /reports (Vietstock Vĩ mô/Chiến lược, CafeF Vĩ mô/Chiến lược, 3 Substack vĩ mô)
+│   ├── politics_sources.yaml       # 7 nguồn RSS công khai 0đ cho tab Chính trị tách riêng (Báo Chính phủ, VnExpress, Reuters, AP, Nikkei)
 │   └── weights.yaml                # Trọng số 4 trục, ngưỡng cắt, từ khóa phạm vi/loại trừ
 ├── db/
-│   ├── schema.sqlite.sql           # Schema 5 bảng cho SQLite local (data/finnews.db)
-│   └── schema.postgres.sql         # Schema 5 bảng tương đương cho Supabase Postgres
-├── src/                            # Python Pipeline (48 unit tests pass)
+│   ├── schema.sqlite.sql           # Schema 7 bảng cho SQLite local (reports + politics_items)
+│   └── schema.postgres.sql         # Schema 7 bảng tương đương cho Neon/Supabase Postgres
+├── src/                            # Python Pipeline (66 unit tests pass)
 │   ├── models.py                   # Dataclasses & YAML loaders
 │   ├── fetch.py                    # Kéo RSS/Atom (strip BOM/whitespace), fallback GNews, delay chống 429, og:image/snippet cho bài đại diện trực tiếp không paywall
-│   ├── deep_analyze.py             # Deep Analyst v2: kéo toàn văn miễn phí + tìm bài đối chiếu trong DB + phân tích 4 tầng có nhãn trung thực
+│   ├── deep_analyze.py             # Deep Analyst v2: kéo toàn văn miễn phí + tìm bài đối chiếu trong DB + phân tích 4 tầng + chuỗi truyền dẫn
+│   ├── reports_ingest.py           # Kéo & tóm tắt AI song ngữ báo cáo CTCK VN (Vietstock/CafeF) + Substack vĩ mô có chart (0đ, chặn bịa số)
+│   ├── politics_ingest.py          # Kéo & tóm tắt trung lập tin Chính trị/Địa chính trị tách riêng (0đ, lọc bỏ tai nạn/hình sự/từ thiện)
 │   ├── clean.py                    # Chuẩn hóa URL/title, Hard Gate phạm vi, anti-rehash
 │   ├── cluster.py                  # gemini-embedding-001 (pacer 90 item/phút) + TF-IDF fallback
 │   ├── score.py                    # gemini-3.5-flash-lite batch-8 + active storylines + retry 503/JSON
@@ -67,10 +71,11 @@ fin-news-aggregator/
 │   ├── src/lib/db.ts               # Dual Node 26 node:sqlite (local) / pg (Supabase)
 │   ├── src/lib/auth.ts             # Khóa /admin bằng ADMIN_PASSWORD + cookie HMAC-SHA256
 │   ├── src/lib/market.ts           # Kiểu dữ liệu, sanitize mã & DEFAULT_WATCHLIST (VCB,FPT,HPG,TCB,MWG)
-│   ├── src/app/page.tsx            # Trang chủ Editorial Brief + Ticker + Watchlist + Video nổi bật
+│   ├── src/app/page.tsx            # Trang chủ Editorial Brief 3 cột + Ticker + Watchlist + Video + Dải 4 báo cáo chuyên sâu cuối trang
+│   ├── src/app/reports/            # Trang Phân tích chuyên sâu (/reports): Báo cáo CTCK VN + Substack vĩ mô có chart, lọc nguồn & chủ đề
 │   ├── src/app/feed.xml/           # RSS 2.0 feed công khai (các tin daily_feed đã duyệt)
 │   ├── src/app/storylines/         # Danh sách Storylines & /storylines/[slug] Timeline
-│   ├── src/app/admin/              # Hàng đợi duyệt 5 phút (Approve/Hide/Promote/Merge/Edit/Publish)
+│   ├── src/app/admin/              # Hàng đợi duyệt 5 phút + tab quản lý Deep Reports (Pin/Unpin, Show/Hide)
 │   ├── src/app/api/market/         # API chỉ số (VNDirect), vĩ mô toàn cầu (Yahoo v8) & cổ phiếu (VPS), cache 2–5 phút
 │   ├── src/app/api/videos/         # API Video VTV24 / TCBS / CNBC TV (YOUTUBE_API_KEY + RSS fallback)
 │   └── src/app/api/admin/          # API routes bảo vệ bởi cookie admin
@@ -81,12 +86,11 @@ fin-news-aggregator/
 
 ## 4. Trạng thái hiện tại & Lệnh chạy nhanh
 
-- **Trạng thái:** **Hoàn thành Giai đoạn 1 (Spike)** và **Giai đoạn 2 (MVP Website chạy local, sẵn sàng deploy 0đ)**.
-- **Kiểm chứng mới nhất:**
-  - Python unit tests: **50/50 pass** (kể cả `test_deep_analyze.py` 6/6: bóc toàn văn HTML, bỏ qua paywall/GNews, ghép bài đối chiếu theo số liệu/storyline, lưu `deep_analysis_json`, và `lookup_free_alternate_coverage` lọc domain trả phí & bỏ stub trùng tiêu đề).
-  - Next.js production build (`npm.cmd run build`): **Pass (0 lỗi TS/lint)**, route `/` First Load JS `113 kB`.
-  - Live runtime probe (2026-12-25): `baochinhphu` (`200`, 50 bài, `gnews=False`), `yahoo_finance` (`200`, 18 bài, `gnews=False`), `baodautu` (`200`, 25 bài qua GNews trực tiếp), `saigontimes` (`empty`, 0 lỗi `dead`); `enrich_cluster_primaries` lấy đủ `og:image` + snippet **2/2** bài mẫu Báo Chính phủ.
-  - Dữ liệu hiện có trong `data/finnews.db`: `2026-12-24-morning` (`published`, 7 `daily_feed` đã duyệt) và `2026-12-25-morning` (`draft`, 65 cụm chờ duyệt tại `/admin`).
+- **Trạng thái:** **Đang chạy Production 0đ tại `https://finbrief-gray.vercel.app`** (Neon Postgres `sin1` + GitHub Actions cron 3 đợt/ngày); tính năng mới **`Phân tích chuyên sâu (/reports)`** đã hoàn tất & nghiệm thu trên SQLite local, chờ lệnh đồng bộ Neon/GitHub/Vercel.
+- **Kiểm chứng mới nhất (2026-12-27):**
+  - Python unit tests: **62/62 pass** (gồm `test_reports_ingest.py` 7/7, `test_transmission_chain.py` 4/4, `test_content_guards.py` 4/4, `test_deep_analyze.py` 6/6 và toàn bộ bộ test pipeline).
+  - Next.js production build (`npm.cmd run build`): **Pass (0 lỗi TS/lint)**, route `/reports` `5.25 kB` (First Load JS `116 kB`).
+  - Dữ liệu `reports` thực tế trên SQLite local: **19 báo cáo sạch** (15 báo cáo vĩ mô & chiến lược CTCK VN từ `KIS`, `BSC`, `KAFI`, `SSV`, `TCBS`, `VikkiBankS`, `MBS`, `PSI`, `ABS`, `CSI`, `SHS`, `TPS` + 4 bài Substack vĩ mô gần đây có ảnh chart từ `The Macro Compass`, `Chartbook`, `Apricitas`), tóm tắt song ngữ `VI/EN` có kiểm chứng số liệu.
 
 ```powershell
 # Chạy web local (mở http://127.0.0.1:3000, /storylines, /admin — cần web/.env.local đặt ADMIN_PASSWORD)
@@ -180,6 +184,14 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
   - **Thiết kế lại theo brief mới — Giai đoạn 1: Độ đúng nội dung (2026-12-27):** sửa `c-113`/`c-052` (tín dụng/GDP `146%` 2025 → dự kiến `~155%` 2026 theo VnEconomy, sửa nguồn `Báo Chính phủ → VnEconomy`, giữ chú thích VnExpress `135–146%` không nêu rõ năm); thêm **`"ước"`** cho tăng trưởng tín dụng cả năm `>17%` ở cả `c-052` và `c-045` + quy tắc cấm rơi từ `"ước"`/`"dự kiến"` trong `src/score.py` & `src/deep_analyze.py`; sửa `"sinh ức biển" → "sinh vật biển"` (`c-008`) và `"mặt hàng lãi suất" → "mặt bằng lãi suất"` (`c-045`); gộp `c-114` vào `c-042`; thêm `web/src/lib/format.ts` chống trùng sự kiện và định dạng ngày kiểu VN `dd/mm/yyyy` toàn bộ UI. Kiểm chứng: **`51/51 pytest` pass**.
   - **Thiết kế lại theo brief mới — Giai đoạn 3: Chuỗi truyền dẫn có cấu trúc (2026-12-27):** thêm cột `transmission_chain_json` (`db/schema.sqlite.sql`, `db/schema.postgres.sql`, auto-migration ở `src/db.py`); viết validator chặt **`validate_transmission_chain()`** (`src/deep_analyze.py`) chuẩn hóa số VN/EN, loại bỏ bước `fact` có con số không tồn tại trong bài nguồn, chặn `title_only`; thêm `4` test mới (`tests/test_transmission_chain.py`); nối CRUD & trình sửa từng bước vào `web/src/lib/db.ts`, `/api/admin/clusters/[id]`, `AdminClient.tsx` và hiển thị nền sáng trên `NewsDetailClient.tsx`; nạp `3` chuỗi đã kiểm chứng số thật (`c-045`, `c-026`, `c-040`). Kiểm chứng: **`55/55 pytest` pass**.
   - **Chốt bố cục 3 cột cũ (`363e790`) + nâng cấp màu & hiệu ứng + SEO + deploy (2026-12-27):** khôi phục layout báo 3 cột từ `363e790`, nâng cấp bảng màu plain-hex (`#081829 → #0C2540 → #0D3548` masthead gradient + vạch quét teal/amber `7.5s`, nền giấy dịu `#F3F6F9` / Dark `#07111E`, nhấn `#0B6B63`/`#4FE0CC` và amber tiết chế `#B45309`/`#FFD27A`, xanh/đỏ chỉ dùng cho tăng/giảm); nâng cấp hiệu ứng mượt (tôn trọng `prefers-reduced-motion`), giữ `NumberFlow` + sparkline + `lightweight-charts`; bổ sung SEO `title` & `meta description` riêng cho `/`, `/news/[id]`, `/storylines`, `/storylines/[slug]`, `/admin` (`noindex`); đồng bộ toàn bộ sửa dữ liệu + `transmission_chain_json` + đợt `2026-12-27-evening` lên **Neon Postgres**, push GitHub & deploy production **`https://finbrief-gray.vercel.app`**.
+  - **Mở luồng `Phân tích chuyên sâu (/reports)` 0đ — Báo cáo CTCK VN & Substack Vĩ mô (2026-12-27, local SQLite):**
+    - Qua `/grill-me` chốt 3 quyết định: (1) kết hợp cổng công khai **Vietstock Vĩ mô - Chiến lược** + **CafeF Báo cáo Vĩ mô/Chiến lược** (lọc bỏ cổ phiếu đơn lẻ; bỏ qua `vinacapital.com` do Cloudflare `403`, không bypass) với **3 Substack vĩ mô có RSS & ảnh chart** (`Chartbook`, `The Macro Compass`, `Apricitas`, giới hạn bài trong ~65 ngày gần nhất và lọc bài ngoài kinh tế); (2) mở trang riêng **`/reports` ("Phân tích")** trên thanh điều hướng cạnh `"Chủ đề"`, kèm dải gọn **4 báo cáo mới nhất** cuối trang chủ (giữ nguyên 100% bố cục 3 cột phía trên); (3) AI tóm tắt song ngữ `VI/EN` + 2–3 ý chính có bộ lọc `filter_grounded_takeaways()` chặn mọi con số không có trong nguồn (`title_only` không sinh takeaways), tự đăng lên `/reports` và cho phép **Pin/Unpin, Show/Hide** trong `/admin`.
+    - Kiểm chứng local: **`62/62 pytest` pass**, `next build` pass (`0` lỗi TS/lint, `/` `179 kB`), kéo thực tế **19 báo cáo sạch** vào `data/finnews.db`, Visual QA Desktop `1920×900` & Mobile `375×812` (Light/Dark, `VI/EN`) pass (`0` tràn ngang, `0` console errors). Đã sửa lỗi biến CSS font chưa định nghĩa (`globals.css`), thay `NumberFlow` bằng `AnimatedNumber` thuần DOM (`MarketTickerStrip.tsx`, `StockWatchlistRail.tsx`), nâng bộ font sang **`Lora` + `Be Vietnam Pro` + `JetBrains Mono`**, tối ưu bố cục 3 cột cô đọng, và bổ sung khối 3 tab **`Dòng tiền & Góc nhìn`** (`/api/market/flows`, `MarketFlowsRail.tsx`: **Khối ngoại** live 5 phiên + Top 3 gom/xả từ VNDirect, **Tự doanh** 5 phiên + HSX PDF từ CafeF ghi rõ ngày phiên gốc, **Ngành CTCK** tổng hợp có nguồn từ bảng `reports`) ngay dưới `Cổ phiếu theo dõi` co gọn 5 mã mặc định.
+  - **Sửa bộ lọc tab chuyên mục + thêm tab `Chính trị` tách riêng + viết lại `README.md` + Deploy Production (2026-12-28):**
+    - Phát hiện tab `Tài chính quốc tế` và `Chứng khoán & Dòng vốn` trống do `NewsBriefClient.tsx` chỉ lọc `daily_feed`, bỏ qua `perspective` & `timeline_only` (`13` bài quốc tế + `1` bài chứng khoán đã duyệt). Đã mở rộng bộ lọc khi chọn tab khác `"Tất cả"` sang cả 3 bucket đã duyệt, và hiển thị kèm báo cáo `markets` CTCK/Substack ngay trong tab `Chứng khoán & Dòng vốn`.
+    - Thêm luồng **`Chính trị & Địa chính trị`** tách biệt hoàn toàn khỏi tab `Tất cả`: bảng `politics_items`, `config/politics_sources.yaml` (7 nguồn RSS 0đ: *Báo Chính phủ*, *VnExpress*, *Reuters World*, *AP News*, *Nikkei Asia*), `src/politics_ingest.py` (lọc bỏ tai nạn/hình sự/từ thiện, nối bước `[7/7]` vào `src/ingest.py`), nút lọc **Tất cả / Việt Nam / Quốc tế** trên tab `Chính trị`.
+    - Viết lại `README.md` cô đọng, chân thực (ghi rõ lý do làm, chống xào tin, chặn AI bịa số, các vấp váp thực tế về Next.js font/`light-dark()`/`NumberFlow`/độ trễ tự doanh).
+    - Kiểm chứng: **`66/66 pytest` pass**, `next build` pass (`/` `69.3 kB`), đồng bộ **Neon Postgres** (`editions=7`, `clusters=375`, `reports=19`, `politics_items=23`) và sẵn sàng push GitHub + deploy Vercel `https://finbrief-gray.vercel.app`.
 
 ---
 

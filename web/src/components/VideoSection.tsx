@@ -20,33 +20,33 @@ export function VideoSection({
   return (
     <section aria-label={lang === "vi" ? "Video nổi bật" : "Featured videos"}>
       <div
-        className="border-t-2 pt-3 mb-3 flex items-baseline justify-between gap-2"
+        className="border-t-2 pt-2.5 mb-2 flex items-baseline justify-between gap-2"
         style={{ borderColor: "var(--line-strong)" }}
       >
-        <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
+        <h2 className="text-[11.5px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
           {lang === "vi" ? "Video nổi bật" : "Featured videos"}
         </h2>
-        <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+        <span className="text-[10.5px] font-medium" style={{ color: "var(--muted)" }}>
           VTV24 · TCBS · CNBC
         </span>
       </div>
 
       {loading && items.length === 0 ? (
-        <div className="space-y-4">
-          {[0, 1].map((n) => (
-            <div key={n} className="aspect-[16/9] w-full" style={{ background: "var(--surface)" }} />
+        <div className="space-y-2.5">
+          {[0, 1, 2].map((n) => (
+            <div key={n} className="h-[58px] w-full" style={{ background: "var(--surface)" }} />
           ))}
         </div>
       ) : items.length > 0 ? (
         <div className="divide-y" style={{ borderColor: "var(--line)" }}>
           {items.map((video) => (
-            <article key={`${video.channelKey}-${video.id}`} className="editorial-card py-3.5 first:pt-1 flex flex-col min-w-0 group">
+            <article key={`${video.channelKey}-${video.id}`} className="editorial-card py-2.5 first:pt-1 flex items-start gap-2.5 min-w-0 group">
               <a
                 href={video.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="thumb-frame relative block mb-2 overflow-clip aspect-[16/9] w-full"
-                style={{ background: "var(--surface-subtle)" }}
+                className="thumb-frame relative shrink-0 block overflow-clip w-[104px] h-[58px] border"
+                style={{ background: "var(--surface-subtle)", borderColor: "var(--line)" }}
                 aria-label={`${video.channelName}: ${video.title}`}
               >
                 <NewsThumbnail
@@ -56,35 +56,37 @@ export function VideoSection({
                 />
                 <span
                   aria-hidden="true"
-                  className="play-badge absolute bottom-2 left-2 inline-flex items-center justify-center w-7 h-7"
+                  className="play-badge absolute bottom-1 left-1 inline-flex items-center justify-center w-5 h-5"
                   style={{ background: "rgba(15, 30, 51, 0.88)", color: "#FFFFFF" }}
                 >
-                  <Play size={13} fill="currentColor" />
+                  <Play size={10} fill="currentColor" />
                 </span>
               </a>
 
-              <div className="flex items-center gap-2 text-[10.5px] uppercase tracking-[0.06em] mb-1">
-                <span className="font-bold" style={{ color: "var(--accent)" }}>
-                  {video.channelName}
-                </span>
-                {video.publishedAt ? (
-                  <span className="tabular-nums" style={{ color: "var(--muted)" }}>
-                    {formatDisplayDate(video.publishedAt, lang)}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.05em] mb-0.5">
+                  <span className="font-bold" style={{ color: "var(--accent)" }}>
+                    {video.channelName}
                   </span>
-                ) : null}
-              </div>
+                  {video.publishedAt ? (
+                    <span className="font-mono-num" style={{ color: "var(--muted)" }}>
+                      · {formatDisplayDate(video.publishedAt, lang).slice(0, 5)}
+                    </span>
+                  ) : null}
+                </div>
 
-              <h3 className="font-editorial text-[14.5px] leading-[1.32] font-semibold">
-                <a
-                  href={video.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="headline-reveal line-clamp-2"
-                  style={{ color: "var(--ink)" }}
-                >
-                  {video.title}
-                </a>
-              </h3>
+                <h3 className="font-editorial text-[13px] leading-[1.3] font-semibold">
+                  <a
+                    href={video.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="headline-reveal line-clamp-2"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    {video.title}
+                  </a>
+                </h3>
+              </div>
             </article>
           ))}
         </div>

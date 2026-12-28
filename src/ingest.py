@@ -21,6 +21,8 @@ from src.deep_analyze import (
 from src.fetch import enrich_cluster_primaries, fetch_all_sources
 from src.main import _init_gemini_client
 from src.models import Article, EventCluster, FeedHealth, ScoredCluster, load_sources, load_storylines, load_weights
+from src.politics_ingest import ingest_politics
+from src.reports_ingest import ingest_reports
 from src.score import score_clusters
 
 ICT = timezone(timedelta(hours=7))
@@ -239,6 +241,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only-published", action="store_true", help="With --deep-analyze, target only approved published items")
     parser.add_argument("--only-missing-deep", action="store_true", help="With --deep-analyze, skip items already upgraded")
     parser.add_argument("--deep-limit", type=int, default=12, help="Max clusters to deep-analyze per run (default: 12)")
+    parser.add_argument("--no-reports", action="store_true", help="Skip syncing public brokerage/Substack reports")
+    parser.add_argument("--reports-config", type=Path, default=Path("config/reports_sources.yaml"))
+    parser.add_argument("--no-politics", action="store_true", help="Skip syncing isolated politics RSS items")
+    parser.add_argument("--politics-config", type=Path, default=Path("config/politics_sources.yaml"))
     args = parser.parse_args(argv)
 
     if args.reset_db and Path("data/finnews.db").exists():
@@ -404,6 +410,34 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[5/5] Auto Deep Analyst v2 on {len(deep_targets)} edition clusters...")
                 upgraded = _run_deep_analysis_for_targets(db, deep_targets, gemini_client, chat_model)
                 print(f"[5/5] Deep-analyzed {upgraded}/{len(deep_targets)} clusters.")
+
+        # Step 6: Sync 0đ public macro brokerage reports & Substack essays into `reports` table.
+        if not args.no_reports and args.reports_config.exists():
+            print("[6/6] Syncing public Deep Reports (VN brokerage + Macro Substack)...")
+            rep_stats = ingest_reports(
+                db,
+                config_path=args.reports_config,
+                gemini_client=gemini_client,
+                chat_model=chat_model,
+                max_new_ai=12,
+            )
+            print(
+                f"[6/6] Reports synced: {rep_stats['inserted']} new / {rep_stats['fetched']} candidates."
+            )
+
+        # Step 7: Sync isolated 0đ Politics & Geopolitics RSS stream into `politics_items`.
+        if not args.no_politics and args.politics_config.exists():
+            print("[7/7] Syncing Politics & Geopolitics feed (isolated from macro Daily Feed)...")
+            pol_stats = ingest_politics(
+                db,
+                config_path=args.politics_config,
+                gemini_client=gemini_client,
+                chat_model=chat_model,
+                max_total_new=18,
+            )
+            print(
+                f"[7/7] Politics synced: {pol_stats['inserted']} new / {pol_stats['fetched']} candidates."
+            )
         return 0
     finally:
         db.close()

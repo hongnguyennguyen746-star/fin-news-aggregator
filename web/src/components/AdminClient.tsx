@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Check, EyeOff, GitMerge, LogOut, Pencil, Send } from "lucide-react";
-import type { ClusterRecord, EditionRecord, FeedHealthRow } from "@/lib/db";
+import { ArrowUpRight, Check, EyeOff, GitMerge, LogOut, Pencil, Pin, Send } from "lucide-react";
+import type { ClusterRecord, EditionRecord, FeedHealthRow, ReportRecord } from "@/lib/db";
 import type { TransmissionStep } from "@/lib/topics";
 import { Masthead, useLangAndTheme } from "./ThemeAndLangBar";
 
-type AdminTab = "daily_feed" | "watchlist" | "perspective" | "timeline_only" | "filtered_out" | "health";
+type AdminTab = "daily_feed" | "watchlist" | "perspective" | "timeline_only" | "filtered_out" | "reports" | "health";
 
 export function AdminClient({
   authenticated,
@@ -15,12 +15,14 @@ export function AdminClient({
   edition,
   clusters,
   health,
+  reports = [],
 }: {
   authenticated: boolean;
   adminLocked?: boolean;
   edition: EditionRecord | null;
   clusters: ClusterRecord[];
   health: FeedHealthRow[];
+  reports?: ReportRecord[];
 }) {
   const router = useRouter();
   const { lang, updateLang, toggleTheme } = useLangAndTheme();
@@ -53,7 +55,7 @@ export function AdminClient({
   }, [clusters]);
 
   const visible = useMemo(
-    () => (tab === "health" ? [] : clusters.filter((c) => c.bucket === tab)),
+    () => (tab === "health" || tab === "reports" ? [] : clusters.filter((c) => c.bucket === tab)),
     [clusters, tab]
   );
 
@@ -94,6 +96,23 @@ export function AdminClient({
       router.refresh();
     } else {
       setNotice("Action failed.");
+    }
+  }
+
+  async function patchReport(id: string, body: Record<string, unknown>, msg: string) {
+    setBusy(true);
+    setNotice("");
+    const res = await fetch(`/api/admin/reports/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setNotice(msg);
+      router.refresh();
+    } else {
+      setNotice("Report action failed.");
     }
   }
 
@@ -293,6 +312,7 @@ export function AdminClient({
             ["perspective", `Perspective (${counts.perspective})`],
             ["timeline_only", `Timeline Only (${counts.timeline_only})`],
             ["filtered_out", `Filtered Out (${counts.filtered_out})`],
+            ["reports", `Deep Reports (${reports.length})`],
             ["health", `Source Health (${health.length})`],
           ] as [AdminTab, string][]
         ).map(([key, label]) => (
@@ -312,7 +332,110 @@ export function AdminClient({
         ))}
       </div>
 
-      {tab === "health" ? (
+      {tab === "reports" ? (
+        <div className="space-y-3">
+          {reports.length === 0 ? (
+            <div className="rounded-lg border p-6 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)", color: "var(--muted)" }}>
+              Chưa có báo cáo chuyên sâu nào trong DB. Chạy <code>python -m src.reports_ingest</code> để kéo.
+            </div>
+          ) : (
+            reports.map((rep) => (
+              <div
+                key={rep.id}
+                className="rounded-lg border p-4 flex flex-wrap items-start justify-between gap-3"
+                style={{
+                  borderColor: rep.is_pinned ? "var(--accent)" : "var(--line)",
+                  background: "var(--surface)",
+                  opacity: rep.review_status === "hidden" ? 0.55 : 1,
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs mb-1">
+                    <span className="font-bold uppercase" style={{ color: "var(--accent)" }}>
+                      {rep.author_or_firm}
+                    </span>
+                    <span className="px-1.5 py-0.5 border text-[10px] font-semibold uppercase" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
+                      {rep.source_type === "vn_brokerage" ? "CTCK VN" : "Substack"}
+                    </span>
+                    {rep.is_pinned ? (
+                      <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase" style={{ background: "var(--amber-soft)", color: "var(--amber)" }}>
+                        Pinned
+                      </span>
+                    ) : null}
+                    <span
+                      className="text-[10px] font-semibold uppercase"
+                      style={{ color: rep.review_status === "approved" ? "var(--positive)" : "var(--negative)" }}
+                    >
+                      {rep.review_status}
+                    </span>
+                    {rep.published_at ? (
+                      <span className="tabular-nums" style={{ color: "var(--muted)" }}>
+                        {rep.published_at.slice(0, 10)}
+                      </span>
+                    ) : null}
+                  </div>
+                  <a
+                    href={rep.report_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-base leading-snug hover:underline block"
+                  >
+                    {rep.title_vi || rep.title_en}
+                  </a>
+                  {rep.summary_vi ? (
+                    <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--muted)" }}>
+                      {rep.summary_vi}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      patchReport(
+                        rep.id,
+                        { is_pinned: !rep.is_pinned },
+                        rep.is_pinned ? "Unpinned report." : "Pinned report to top."
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold border cursor-pointer"
+                    style={{
+                      borderColor: "var(--line)",
+                      color: rep.is_pinned ? "var(--amber)" : "var(--ink)",
+                      background: "var(--surface)",
+                    }}
+                  >
+                    <Pin size={12} /> {rep.is_pinned ? "Unpin" : "Pin"}
+                  </button>
+                  {rep.review_status === "hidden" ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => patchReport(rep.id, { review_status: "approved" }, "Restored report.")}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold border cursor-pointer"
+                      style={{ borderColor: "var(--line)", color: "var(--positive)", background: "var(--surface)" }}
+                    >
+                      <Check size={13} /> Show
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => patchReport(rep.id, { review_status: "hidden" }, "Hidden report.")}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold border cursor-pointer"
+                      style={{ borderColor: "var(--line)", color: "var(--negative)", background: "var(--surface)" }}
+                    >
+                      <EyeOff size={13} /> Hide
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : tab === "health" ? (
         <div className="rounded-lg border overflow-x-auto" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
           <table className="w-full text-xs">
             <thead>

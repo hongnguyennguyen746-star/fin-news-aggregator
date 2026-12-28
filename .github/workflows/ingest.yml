@@ -34,7 +34,7 @@ jobs:
       - name: Install pipeline dependencies
         run: pip install -e . "psycopg[binary]>=3.2"
 
-      - name: Run incremental ingest into Supabase Postgres
+      - name: Run incremental ingest into Neon Postgres
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -48,5 +48,5 @@ jobs:
           if [ "${{ inputs.auto_publish }}" = "true" ]; then
             ARGS="$ARGS --auto-publish"
           fi
-          # Runs incremental ingest + automatic Deep Analyst v2 + free alternate coverage lookup (0đ, capped at 12/run)
+          # Runs incremental ingest + Deep Analyst v2 + Deep Reports + isolated Politics feed (0đ)
           python -m src.ingest $ARGS

@@ -1,0 +1,59 @@
+# 0đ Public Politics & Geopolitics RSS Sources (Isolated from macro Daily Feed)
+# Strictly free public RSS only. Zero paywall/CAPTCHA/Cloudflare bypass.
+
+sources:
+  - id: baochinhphu_chinh_tri
+    name: "Báo Chính phủ"
+    region: vn
+    lang: vi
+    url: "https://baochinhphu.vn/chinh-tri.rss"
+    max_items: 6
+    require_policy_kw: false
+
+  - id: baochinhphu_quoc_te
+    name: "Báo Chính phủ"
+    region: global
+    lang: vi
+    url: "https://baochinhphu.vn/quoc-te.rss"
+    max_items: 4
+    require_policy_kw: false
+
+  - id: vnexpress_thoi_su
+    name: "VnExpress"
+    region: vn
+    lang: vi
+    url: "https://vnexpress.net/rss/thoi-su.rss"
+    max_items: 6
+    require_policy_kw: true
+
+  - id: vnexpress_the_gioi
+    name: "VnExpress"
+    region: global
+    lang: vi
+    url: "https://vnexpress.net/rss/the-gioi.rss"
+    max_items: 5
+    require_policy_kw: true
+
+  - id: gnews_reuters_world
+    name: "Reuters"
+    region: global
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:reuters.com/world+(election+OR+parliament+OR+president+OR+diplomacy+OR+sanctions+OR+treaty+OR+minister+OR+ASEAN+OR+Vietnam)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    max_items: 6
+    require_policy_kw: true
+
+  - id: gnews_ap_politics
+    name: "AP News"
+    region: global
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:apnews.com+(politics+OR+diplomacy+OR+election+OR+senate+OR+summit+OR+sanctions+OR+foreign+policy)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    max_items: 5
+    require_policy_kw: true
+
+  - id: gnews_nikkei_politics
+    name: "Nikkei Asia"
+    region: global
+    lang: en
+    url: "https://news.google.com/rss/search?q=site:asia.nikkei.com/Politics+(Vietnam+OR+ASEAN+OR+China+OR+US+OR+election+OR+diplomacy)+when:5d&hl=en-US&gl=US&ceid=US:en"
+    max_items: 4
+    require_policy_kw: false

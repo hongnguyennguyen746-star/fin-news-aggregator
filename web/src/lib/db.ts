@@ -121,6 +121,47 @@ export interface FeedHealthRow {
   error: string;
 }
 
+export interface ReportRecord {
+  id: string;
+  canonical_url: string;
+  source_id: string;
+  source_type: "vn_brokerage" | "substack";
+  author_or_firm: string;
+  region: "vn" | "global";
+  topic_tag: "macro" | "banking" | "fiscal" | "trade" | "markets" | "global";
+  title_vi: string;
+  title_en: string;
+  summary_vi: string;
+  summary_en: string;
+  takeaways_vi: string[];
+  takeaways_en: string[];
+  evidence_level: "full_text" | "snippet" | "title_only";
+  ai_assisted: boolean;
+  image_url: string;
+  report_url: string;
+  pdf_url: string;
+  published_at: string | null;
+  review_status: "approved" | "hidden";
+  is_pinned: boolean;
+}
+
+export interface PoliticsRecord {
+  id: string;
+  canonical_url: string;
+  source_id: string;
+  source_name: string;
+  region: "vn" | "global";
+  topic_tag: "policy" | "diplomacy" | "geopolitics" | "election";
+  title_vi: string;
+  title_en: string;
+  summary_vi: string;
+  summary_en: string;
+  ai_assisted: boolean;
+  image_url: string;
+  article_url: string;
+  published_at: string | null;
+}
+
 type SqlParam = string | number | boolean | null;
 
 let pgPool: Pool | null = null;
@@ -637,4 +678,121 @@ export async function publishEditionAdmin(editionId: string): Promise<void> {
     [editionId]
   );
   await execSql(`UPDATE editions SET status = 'published', published_at = ? WHERE id = ?`, [now, editionId]);
+}
+
+function mapReportRow(row: Record<string, unknown>): ReportRecord {
+  const rawTag = String(row.topic_tag || "macro");
+  const validTag = ["macro", "banking", "fiscal", "trade", "markets", "global"].includes(rawTag)
+    ? (rawTag as ReportRecord["topic_tag"])
+    : "macro";
+  return {
+    id: String(row.id),
+    canonical_url: String(row.canonical_url),
+    source_id: String(row.source_id),
+    source_type: row.source_type === "substack" ? "substack" : "vn_brokerage",
+    author_or_firm: String(row.author_or_firm || "CTCK"),
+    region: row.region === "global" ? "global" : "vn",
+    topic_tag: validTag,
+    title_vi: String(row.title_vi || row.title_en || ""),
+    title_en: String(row.title_en || row.title_vi || ""),
+    summary_vi: String(row.summary_vi || ""),
+    summary_en: String(row.summary_en || ""),
+    takeaways_vi: parseJsonArray(row.takeaways_vi_json),
+    takeaways_en: parseJsonArray(row.takeaways_en_json),
+    evidence_level: (String(row.evidence_level || "snippet") as ReportRecord["evidence_level"]),
+    ai_assisted: asBool(row.ai_assisted),
+    image_url: String(row.image_url || ""),
+    report_url: String(row.report_url || row.canonical_url || ""),
+    pdf_url: String(row.pdf_url || ""),
+    published_at: row.published_at ? String(row.published_at) : null,
+    review_status: row.review_status === "hidden" ? "hidden" : "approved",
+    is_pinned: asBool(row.is_pinned),
+  };
+}
+
+export async function getPublicReports(limit = 40): Promise<ReportRecord[]> {
+  try {
+    const rows = await queryAll<Record<string, unknown>>(
+      `SELECT * FROM reports
+       WHERE review_status = 'approved'
+       ORDER BY is_pinned DESC, published_at DESC, created_at DESC
+       LIMIT ?`,
+      [limit]
+    );
+    return rows.map(mapReportRow);
+  } catch {
+    return [];
+  }
+}
+
+export async function getAdminReports(limit = 60): Promise<ReportRecord[]> {
+  try {
+    const rows = await queryAll<Record<string, unknown>>(
+      `SELECT * FROM reports
+       ORDER BY is_pinned DESC, published_at DESC, created_at DESC
+       LIMIT ?`,
+      [limit]
+    );
+    return rows.map(mapReportRow);
+  } catch {
+    return [];
+  }
+}
+
+export async function updateReportAdmin(
+  reportId: string,
+  patch: {
+    review_status?: "approved" | "hidden";
+    is_pinned?: boolean;
+  }
+): Promise<void> {
+  const sets: string[] = [];
+  const params: SqlParam[] = [];
+  if (patch.review_status !== undefined) {
+    sets.push("review_status = ?");
+    params.push(patch.review_status);
+  }
+  if (patch.is_pinned !== undefined) {
+    sets.push("is_pinned = ?");
+    params.push(patch.is_pinned);
+  }
+  if (sets.length === 0) return;
+  params.push(reportId);
+  await execSql(`UPDATE reports SET ${sets.join(", ")} WHERE id = ?`, params);
+}
+
+export async function getPublicPolitics(limit = 36): Promise<PoliticsRecord[]> {
+  try {
+    const rows = await queryAll<Record<string, unknown>>(
+      `SELECT * FROM politics_items
+       WHERE review_status = 'approved'
+       ORDER BY published_at DESC, created_at DESC
+       LIMIT ?`,
+      [limit]
+    );
+    return rows.map((row) => {
+      const rawTag = String(row.topic_tag || "policy");
+      const validTag = ["policy", "diplomacy", "geopolitics", "election"].includes(rawTag)
+        ? (rawTag as PoliticsRecord["topic_tag"])
+        : "policy";
+      return {
+        id: String(row.id),
+        canonical_url: String(row.canonical_url),
+        source_id: String(row.source_id),
+        source_name: String(row.source_name || ""),
+        region: row.region === "vn" ? "vn" : "global",
+        topic_tag: validTag,
+        title_vi: String(row.title_vi || row.title_en || ""),
+        title_en: String(row.title_en || row.title_vi || ""),
+        summary_vi: String(row.summary_vi || ""),
+        summary_en: String(row.summary_en || ""),
+        ai_assisted: asBool(row.ai_assisted),
+        image_url: String(row.image_url || ""),
+        article_url: String(row.article_url || row.canonical_url || ""),
+        published_at: row.published_at ? String(row.published_at) : null,
+      };
+    });
+  } catch {
+    return [];
+  }
 }

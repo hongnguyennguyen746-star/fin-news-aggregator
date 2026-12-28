@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import NumberFlow from "@number-flow/react";
 import { RefreshCw, X } from "lucide-react";
 import { DEFAULT_WATCHLIST, MAX_WATCHLIST_SYMBOLS, type MarketIndexQuote, type StockQuote } from "@/lib/market";
+import { AnimatedNumber } from "./AnimatedNumber";
 import {
   InlineSparkline,
   LightweightMiniChart,
@@ -43,6 +43,7 @@ export function StockWatchlistRail({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [hoveredSym, setHoveredSym] = useState<string | null>(null);
   const [pinnedSym, setPinnedSym] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const fetchedSymsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -110,14 +111,14 @@ export function StockWatchlistRail({
   return (
     <section aria-label={lang === "vi" ? "Cổ phiếu theo dõi" : "Stock watchlist"}>
       <div
-        className="border-t-2 pt-3 mb-2.5 flex items-center justify-between gap-2"
+        className="border-t-2 pt-2.5 mb-2 flex items-center justify-between gap-2"
         style={{ borderColor: "var(--line-strong)" }}
       >
         <div className="flex items-baseline gap-2 min-w-0">
-          <h2 className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
+          <h2 className="text-[11.5px] font-bold uppercase tracking-[0.08em]" style={{ color: "var(--ink)" }}>
             {lang === "vi" ? "Cổ phiếu theo dõi" : "Watchlist"}
           </h2>
-          <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+          <span className="text-[10.5px] font-medium" style={{ color: "var(--muted)" }}>
             {lang === "vi" ? "(nghìn đ)" : "(k VND)"}
           </span>
         </div>
@@ -137,7 +138,7 @@ export function StockWatchlistRail({
       {/* HOSE Market Breadth, Liquidity & HNX quick cue (zero extra API calls) */}
       {breadthTotal > 0 ? (
         <div
-          className="pb-3 mb-2 border-b text-[11.5px] tabular-nums"
+          className="pb-2 mb-1.5 border-b text-[11px] font-mono-num tabular-nums"
           style={{ borderColor: "var(--line)" }}
         >
           <div className="flex items-center justify-between gap-2 mb-1.5" style={{ color: "var(--muted)" }}>
@@ -152,11 +153,8 @@ export function StockWatchlistRail({
               <span>
                 {lang === "vi" ? "GTGD:" : "Val:"}{" "}
                 <strong style={{ color: "var(--ink)" }}>
-                  <NumberFlow
-                    value={Math.round(liquidityBil)}
-                    locales="en-US"
-                    respectMotionPreference
-                  />{" "}
+                  <AnimatedNumber value={Math.round(liquidityBil)} minimumFractionDigits={0} maximumFractionDigits={0} />
+                  {" "}
                   {lang === "vi" ? "tỷ" : "B"}
                 </strong>
               </span>
@@ -168,15 +166,10 @@ export function StockWatchlistRail({
             <div style={{ width: `${(vnIndex!.declines / breadthTotal) * 100}%`, background: "var(--negative)" }} />
           </div>
           {hnxIndex ? (
-            <div className="mt-1.5 flex items-center justify-between" style={{ color: "var(--muted)" }}>
+            <div className="mt-1.5 flex items-center justify-between gap-2" style={{ color: "var(--muted)" }}>
               <span>HNX-INDEX</span>
-              <span className="font-semibold" style={{ color: "var(--ink)" }}>
-                <NumberFlow
-                  value={hnxIndex.close}
-                  locales="en-US"
-                  format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                  respectMotionPreference
-                />{" "}
+              <span className="font-semibold inline-flex items-center gap-1.5" style={{ color: "var(--ink)" }}>
+                <AnimatedNumber value={hnxIndex.close} minimumFractionDigits={2} maximumFractionDigits={2} />
                 <span
                   style={{
                     color:
@@ -187,19 +180,14 @@ export function StockWatchlistRail({
                           : "var(--muted)",
                   }}
                 >
-                  (
-                  <NumberFlow
+                  <AnimatedNumber
                     value={hnxIndex.pctChange}
-                    locales="en-US"
-                    format={{
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                      signDisplay: "exceptZero",
-                    }}
-                    suffix="%"
-                    respectMotionPreference
+                    minimumFractionDigits={2}
+                    maximumFractionDigits={2}
+                    signDisplay="exceptZero"
+                    prefix="("
+                    suffix="%)"
                   />
-                  )
                 </span>
               </span>
             </div>
@@ -214,8 +202,9 @@ export function StockWatchlistRail({
             : "No tickers yet. Add one below to track."}
         </p>
       ) : (
-        <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
-          {symbols.map((sym) => {
+        <>
+          <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
+            {(expanded ? symbols : symbols.slice(0, 5)).map((sym) => {
             const q = bySym.get(sym);
             const up = q ? q.change > 0 : false;
             const down = q ? q.change < 0 : false;
@@ -228,7 +217,7 @@ export function StockWatchlistRail({
             return (
               <li
                 key={sym}
-                className={`stock-row relative py-2 px-1 -mx-1 text-[13px] tabular-nums ${flashes[sym] || ""}`}
+                className={`stock-row relative py-1.5 px-1 -mx-1 text-[12.5px] tabular-nums ${flashes[sym] || ""}`}
                 onMouseEnter={() => setHoveredSym(sym)}
                 onMouseLeave={() => setHoveredSym((cur) => (cur === sym ? null : cur))}
                 onFocus={() => setHoveredSym(sym)}
@@ -238,7 +227,7 @@ export function StockWatchlistRail({
                   }
                 }}
               >
-                <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center justify-between gap-2.5">
                   <button
                     type="button"
                     onClick={() => setPinnedSym((cur) => (cur === sym ? null : sym))}
@@ -258,29 +247,19 @@ export function StockWatchlistRail({
 
                   {q ? (
                     <>
-                      <span className="font-semibold text-right flex-1 text-[13px]" style={{ color: "var(--ink)" }}>
-                        <NumberFlow
-                          value={q.price}
-                          locales="en-US"
-                          format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                          respectMotionPreference
-                        />
+                      <span className="font-mono-num font-semibold text-right flex-1 text-[12.5px]" style={{ color: "var(--ink)" }}>
+                        <AnimatedNumber value={q.price} minimumFractionDigits={2} maximumFractionDigits={2} />
                       </span>
                       <span
-                        className="font-semibold text-right whitespace-nowrap shrink-0 text-[11.5px] inline-flex items-baseline gap-0.5"
+                        className="font-mono-num font-semibold text-right whitespace-nowrap shrink-0 min-w-[68px] text-[11.5px] inline-flex items-center justify-end gap-1"
                         style={{ color: changeColor }}
                       >
-                        <span aria-hidden="true" className={`stock-arrow ${up ? "stock-arrow-up" : down ? "stock-arrow-down" : ""} text-[9.5px]`}>{arrow}</span>
-                        <NumberFlow
-                          value={q.pctChange}
-                          locales="en-US"
-                          format={{
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                            signDisplay: "exceptZero",
-                          }}
+                        <span aria-hidden="true" className={`stock-arrow ${up ? "stock-arrow-up" : down ? "stock-arrow-down" : ""} text-[9px] leading-none`}>{arrow}</span>
+                        <AnimatedNumber
+                          value={Math.abs(q.pctChange)}
+                          minimumFractionDigits={2}
+                          maximumFractionDigits={2}
                           suffix="%"
-                          respectMotionPreference
                         />
                       </span>
                     </>
@@ -332,13 +311,30 @@ export function StockWatchlistRail({
                   </div>
                 ) : null}
               </li>
-            );
-          })}
-        </ul>
+              );
+            })}
+          </ul>
+          {symbols.length > 5 ? (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              className="w-full mt-1.5 py-1 text-[11.5px] font-semibold border-b text-center cursor-pointer hover:underline"
+              style={{ borderColor: "var(--line)", color: "var(--accent)" }}
+            >
+              {expanded
+                ? lang === "vi"
+                  ? "Thu gọn danh sách ▴"
+                  : "Show fewer ▴"
+                : lang === "vi"
+                  ? `Xem thêm (+${symbols.length - 5} mã) ▾`
+                  : `Show ${symbols.length - 5} more ▾`}
+            </button>
+          ) : null}
+        </>
       )}
 
       {symbols.length < MAX_WATCHLIST_SYMBOLS ? (
-        <form onSubmit={handleSubmit} className="mt-3 flex items-center gap-2">
+        <form onSubmit={handleSubmit} className="mt-2.5 flex items-center gap-1.5">
           <label htmlFor="watchlist-add-input" className="sr-only">
             {lang === "vi" ? "Thêm mã cổ phiếu" : "Add stock ticker"}
           </label>
@@ -351,13 +347,13 @@ export function StockWatchlistRail({
             value={input}
             onChange={(e) => setInput(e.target.value.toUpperCase())}
             placeholder={lang === "vi" ? "Thêm mã (vd. SSI, VNM)" : "Add ticker (e.g. SSI)"}
-            className="flex-1 min-w-0 min-h-[36px] px-2.5 text-[13px] border bg-transparent"
+            className="flex-1 min-w-0 min-h-[34px] px-2.5 text-[12.5px] border bg-transparent"
             style={{ borderColor: "var(--line)", color: "var(--ink)" }}
           />
           <button
             type="submit"
             disabled={submitting || !input.trim()}
-            className="cta-btn min-h-[36px] px-3.5 text-[12px] font-bold uppercase tracking-[0.05em] cursor-pointer disabled:opacity-45"
+            className="cta-btn min-h-[34px] px-3 text-[11.5px] font-bold uppercase tracking-[0.05em] cursor-pointer disabled:opacity-45"
           >
             {lang === "vi" ? "Thêm" : "Add"}
           </button>

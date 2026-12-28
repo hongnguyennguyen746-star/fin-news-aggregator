@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getAllStorylineLabels, getPublicClusters, getStorylines } from "@/lib/db";
+import { getAllStorylineLabels, getPublicClusters, getPublicPolitics, getPublicReports, getStorylines } from "@/lib/db";
 import { NewsBriefClient } from "@/components/NewsBriefClient";
 
 export const dynamic = "force-dynamic";
@@ -13,16 +13,20 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [clusters, storylineLabels, storylines] = await Promise.all([
+  const [clusters, storylineLabels, storylines, reports, politicsItems] = await Promise.all([
     getPublicClusters(),
     getAllStorylineLabels(),
     getStorylines(),
+    getPublicReports(20),
+    getPublicPolitics(30),
   ]);
   return (
     <NewsBriefClient
       clusters={clusters}
       storylineLabels={storylineLabels}
       storylines={storylines}
+      reports={reports}
+      politicsItems={politicsItems}
       serverNowMs={Date.now()}
     />
   );

@@ -117,3 +117,51 @@ CREATE INDEX IF NOT EXISTS idx_clusters_edition_bucket ON clusters(edition_id, b
 CREATE INDEX IF NOT EXISTS idx_clusters_storyline ON clusters(storyline_slug, published_at);
 CREATE INDEX IF NOT EXISTS idx_articles_cluster ON articles(cluster_id);
 CREATE INDEX IF NOT EXISTS idx_health_edition ON feed_health_logs(edition_id);
+
+CREATE TABLE IF NOT EXISTS reports (
+    id TEXT PRIMARY KEY,
+    canonical_url TEXT NOT NULL UNIQUE,
+    source_id TEXT NOT NULL,
+    source_type TEXT NOT NULL CHECK (source_type IN ('vn_brokerage', 'substack')),
+    author_or_firm TEXT NOT NULL,
+    region TEXT NOT NULL DEFAULT 'vn',
+    topic_tag TEXT NOT NULL DEFAULT 'macro',
+    title_vi TEXT NOT NULL,
+    title_en TEXT NOT NULL,
+    summary_vi TEXT NOT NULL DEFAULT '',
+    summary_en TEXT NOT NULL DEFAULT '',
+    takeaways_vi_json TEXT NOT NULL DEFAULT '[]',
+    takeaways_en_json TEXT NOT NULL DEFAULT '[]',
+    evidence_level TEXT NOT NULL DEFAULT 'snippet',
+    ai_assisted INTEGER NOT NULL DEFAULT 0,
+    image_url TEXT NOT NULL DEFAULT '',
+    report_url TEXT NOT NULL,
+    pdf_url TEXT NOT NULL DEFAULT '',
+    published_at TEXT,
+    review_status TEXT NOT NULL DEFAULT 'approved' CHECK (review_status IN ('approved', 'hidden')),
+    is_pinned INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_reports_status_pub ON reports(review_status, is_pinned, published_at);
+
+CREATE TABLE IF NOT EXISTS politics_items (
+    id TEXT PRIMARY KEY,
+    canonical_url TEXT NOT NULL UNIQUE,
+    source_id TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    region TEXT NOT NULL CHECK (region IN ('vn', 'global')),
+    topic_tag TEXT NOT NULL DEFAULT 'policy',
+    title_vi TEXT NOT NULL,
+    title_en TEXT NOT NULL,
+    summary_vi TEXT NOT NULL DEFAULT '',
+    summary_en TEXT NOT NULL DEFAULT '',
+    ai_assisted INTEGER NOT NULL DEFAULT 0,
+    image_url TEXT NOT NULL DEFAULT '',
+    article_url TEXT NOT NULL,
+    published_at TEXT,
+    review_status TEXT NOT NULL DEFAULT 'approved' CHECK (review_status IN ('approved', 'hidden')),
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_politics_status_pub ON politics_items(review_status, region, published_at);

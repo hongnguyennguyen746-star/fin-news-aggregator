@@ -81,7 +81,7 @@ export function Masthead({
   searchQuery,
   onSearchChange,
 }: {
-  activeNav: "brief" | "storylines" | "admin";
+  activeNav: "brief" | "reports" | "storylines" | "admin";
   lang: LangMode;
   onLangChange: (l: LangMode) => void;
   onToggleTheme: () => void;
@@ -283,6 +283,17 @@ export function Masthead({
                 {lang === "vi" ? "Bản tin" : "Brief"}
               </Link>
               <Link
+                href="/reports"
+                className="inline-flex items-center min-h-[44px] text-[13px] border-b-2 transition-colors"
+                style={{
+                  borderColor: activeNav === "reports" ? "var(--ink)" : "transparent",
+                  color: activeNav === "reports" ? "var(--ink)" : "var(--muted)",
+                  fontWeight: activeNav === "reports" ? 700 : 500,
+                }}
+              >
+                {lang === "vi" ? "Phân tích" : "Analysis"}
+              </Link>
+              <Link
                 href="/storylines"
                 className="inline-flex items-center min-h-[44px] text-[13px] border-b-2 transition-colors"
                 style={{
@@ -310,13 +321,28 @@ export function Masthead({
           )}
 
           {showCategoryStrip ? (
-            <Link
-              href="/storylines"
-              className="shrink-0 inline-flex items-center min-h-[44px] pl-3 border-l text-[12.5px] font-semibold whitespace-nowrap hover:underline"
-              style={{ color: "var(--accent)", borderColor: "var(--line)" }}
+            <div
+              className="shrink-0 flex items-center gap-3 pl-3 border-l"
+              style={{ borderColor: "var(--line)" }}
             >
-              {lang === "vi" ? "Chủ đề" : "Topics"}
-            </Link>
+              <Link
+                href="/reports"
+                className="inline-flex items-center min-h-[44px] text-[12.5px] font-semibold whitespace-nowrap hover:underline"
+                style={{ color: "var(--accent)" }}
+              >
+                {lang === "vi" ? "Phân tích" : "Analysis"}
+              </Link>
+              <span aria-hidden="true" className="text-[11px]" style={{ color: "var(--line)" }}>
+                ·
+              </span>
+              <Link
+                href="/storylines"
+                className="inline-flex items-center min-h-[44px] text-[12.5px] font-semibold whitespace-nowrap hover:underline"
+                style={{ color: "var(--ink)" }}
+              >
+                {lang === "vi" ? "Chủ đề" : "Topics"}
+              </Link>
+            </div>
           ) : null}
         </div>
       </div>

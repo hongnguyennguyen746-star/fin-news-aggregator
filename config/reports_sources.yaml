@@ -1,0 +1,49 @@
+# 0đ Public Research & Macro Substack Sources for FinBrief (/reports)
+# Rules: Strictly free public pages/RSS only. Zero paywall/CAPTCHA/Cloudflare bypass.
+
+vn_brokerage:
+  - id: vietstock_macro_strategy
+    name: "Vietstock — Vĩ mô & Chiến lược"
+    kind: vietstock_html
+    url: "https://finance.vietstock.vn/bao-cao-phan-tich/vi-mo-chien-luoc-thi-truong"
+    region: vn
+    max_items: 8
+
+  - id: cafef_macro
+    name: "CafeF — Báo cáo Vĩ mô"
+    kind: cafef_html
+    url: "https://cafef.vn/du-lieu/phan-tich-bao-cao/bao-cao-vi-mo.chn"
+    region: vn
+    max_items: 6
+
+  - id: cafef_strategy
+    name: "CafeF — Báo cáo Chiến lược"
+    kind: cafef_html
+    url: "https://cafef.vn/du-lieu/phan-tich-bao-cao/bao-cao-chien-luoc.chn"
+    region: vn
+    max_items: 5
+
+substack:
+  - id: substack_chartbook
+    name: "Chartbook"
+    author: "Adam Tooze · Chartbook"
+    kind: substack_rss
+    url: "https://adamtooze.substack.com/feed"
+    region: global
+    max_items: 5
+
+  - id: substack_macrocompass
+    name: "The Macro Compass"
+    author: "Alfonso Peccatiello · The Macro Compass"
+    kind: substack_rss
+    url: "https://themacrocompass.substack.com/feed"
+    region: global
+    max_items: 4
+
+  - id: substack_apricitas
+    name: "Apricitas Economics"
+    author: "Joseph Politano · Apricitas"
+    kind: substack_rss
+    url: "https://www.apricitas.io/feed"
+    region: global
+    max_items: 4
