@@ -198,7 +198,12 @@ export function NewsDetailClient({
 
               {!isTitleOnly && item.transmission_chain && item.transmission_chain.length > 0 ? (
                 <div className="mb-4">
-                  <TransmissionChain steps={item.transmission_chain} lang={lang} onNavy={false} />
+                  <TransmissionChain
+                    steps={item.transmission_chain}
+                    lang={lang}
+                    onNavy={false}
+                    sourceName={item.primary_source_name}
+                  />
                 </div>
               ) : null}
 

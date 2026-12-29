@@ -28,15 +28,42 @@ export function MarketTickerStrip({
       <div className="w-full px-4 sm:px-6 lg:px-8 min-h-[40px] flex items-center justify-between gap-4">
         <div className="flex items-center gap-5 overflow-x-auto no-scrollbar py-2 min-w-0">
           {!hasAny ? (
-            <span className="text-[12px] text-[#9BA4B5] whitespace-nowrap">
-              {loading
-                ? lang === "vi"
-                  ? "Đang tải VN-Index, USD/VND, DXY, US 10Y, Brent, Gold…"
-                  : "Loading VN-Index, USD/VND, DXY, US 10Y, Brent, Gold…"
-                : lang === "vi"
+            loading ? (
+              <div
+                className="flex items-center gap-5 h-[22px]"
+                role="status"
+                aria-label={
+                  lang === "vi"
+                    ? "Đang tải chỉ số thị trường và vĩ mô"
+                    : "Loading market and macro indices"
+                }
+              >
+                <span className="sr-only">
+                  {lang === "vi" ? "Đang tải dữ liệu chỉ số…" : "Loading market indices…"}
+                </span>
+                {[58, 40].map((lw, i) => (
+                  <span key={`idx-sk-${i}`} className="shrink-0 inline-flex items-center gap-2" aria-hidden="true">
+                    <span className="skeleton-bar-dark h-3" style={{ width: `${lw}px` }} />
+                    <span className="skeleton-bar-dark h-3 w-14" />
+                    <span className="skeleton-bar-dark h-[19px] w-[52px]" />
+                  </span>
+                ))}
+                <span aria-hidden="true" className="shrink-0 h-3.5 w-px bg-[#2A3B52]" />
+                {[54, 30, 44, 42, 34].map((lw, i) => (
+                  <span key={`mac-sk-${i}`} className="shrink-0 inline-flex items-center gap-2" aria-hidden="true">
+                    <span className="skeleton-bar-dark h-3" style={{ width: `${lw}px` }} />
+                    <span className="skeleton-bar-dark h-3 w-12" />
+                    <span className="skeleton-bar-dark h-[19px] w-[50px]" />
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className="text-[12px] text-[#9BA4B5] whitespace-nowrap">
+                {lang === "vi"
                   ? "Dữ liệu chỉ số tạm thời chưa phản hồi."
                   : "Market indices temporarily unavailable."}
-            </span>
+              </span>
+            )
           ) : (
             <>
               {topIndices.map((idx) => {
@@ -132,6 +159,10 @@ export function MarketTickerStrip({
         {updatedAt ? (
           <span className="hidden xl:inline shrink-0 text-[11px] text-[#8DA2B8] tabular-nums whitespace-nowrap">
             {updatedAt.slice(-5)} · VNDirect · VPS · Yahoo
+          </span>
+        ) : loading && !hasAny ? (
+          <span className="hidden xl:inline-flex shrink-0 items-center" aria-hidden="true">
+            <span className="skeleton-bar-dark h-3 w-36" />
           </span>
         ) : null}
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { ArrowUpRight, FileText, Pin } from "lucide-react";
 import type { ReportRecord } from "@/lib/db";
 import { formatDisplayDate } from "@/lib/format";
@@ -90,6 +90,11 @@ export function ReportsClient({ reports }: { reports: ReportRecord[] }) {
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [topicFilter, setTopicFilter] = useState<TopicFilter>("all");
   const [query, setQuery] = useState("");
+  const [tabSwitchCount, setTabSwitchCount] = useState(0);
+
+  const staggerCls = tabSwitchCount > 0 ? "stagger-item" : "";
+  const staggerStyle = (idx: number): CSSProperties =>
+    tabSwitchCount > 0 ? ({ "--stagger-i": Math.min(idx, 4) } as CSSProperties) : {};
 
   const counts = useMemo(() => {
     let vn = 0;
@@ -195,8 +200,10 @@ export function ReportsClient({ reports }: { reports: ReportRecord[] }) {
                     role="tab"
                     aria-selected={active}
                     onClick={() => {
+                      if (key === sourceFilter && topicFilter === "all") return;
                       setSourceFilter(key);
                       setTopicFilter("all");
+                      setTabSwitchCount((n) => n + 1);
                     }}
                     className="min-h-[44px] px-3.5 text-[13px] inline-flex items-center gap-1.5 cursor-pointer transition-colors border-r last:border-r-0"
                     style={{
@@ -229,7 +236,11 @@ export function ReportsClient({ reports }: { reports: ReportRecord[] }) {
                   <button
                     key={tKey}
                     type="button"
-                    onClick={() => setTopicFilter(tKey)}
+                    onClick={() => {
+                      if (tKey === topicFilter) return;
+                      setTopicFilter(tKey);
+                      setTabSwitchCount((n) => n + 1);
+                    }}
                     aria-pressed={active}
                     className="shrink-0 min-h-[44px] px-3 text-[12.5px] border cursor-pointer transition-colors"
                     style={{
@@ -267,8 +278,9 @@ export function ReportsClient({ reports }: { reports: ReportRecord[] }) {
 
               return (
                 <article
-                  className="editorial-card hero-rule pt-5 pb-7 mb-8 border-b grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
-                  style={{ borderColor: "var(--line)" }}
+                  key={`lead-${sourceFilter}-${topicFilter}-${tabSwitchCount}`}
+                  className={`editorial-card hero-rule pt-5 pb-7 mb-8 border-b grid grid-cols-1 lg:grid-cols-12 gap-6 items-start ${staggerCls}`}
+                  style={{ borderColor: "var(--line)", ...staggerStyle(0) }}
                 >
                   <div className="lg:col-span-7 flex flex-col min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -391,8 +403,11 @@ export function ReportsClient({ reports }: { reports: ReportRecord[] }) {
 
             {/* 2-Column Editorial Research Broadsheet Grid */}
             {restReports.length > 0 ? (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-7">
-                {restReports.map((rep) => {
+              <div
+                key={`rest-${sourceFilter}-${topicFilter}-${tabSwitchCount}`}
+                className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-7"
+              >
+                {restReports.map((rep, idx) => {
                   const title = lang === "vi" ? rep.title_vi : rep.title_en;
                   const summary = lang === "vi" ? rep.summary_vi : rep.summary_en;
                   const takeaways = lang === "vi" ? rep.takeaways_vi : rep.takeaways_en;
@@ -402,8 +417,8 @@ export function ReportsClient({ reports }: { reports: ReportRecord[] }) {
                   return (
                     <article
                       key={rep.id}
-                      className="editorial-card story-card-accent pt-3 pb-6 border-b grid grid-cols-1 sm:grid-cols-12 gap-4 items-start"
-                      style={{ borderColor: "var(--line)" }}
+                      className={`editorial-card story-card-accent pt-3 pb-6 border-b grid grid-cols-1 sm:grid-cols-12 gap-4 items-start ${staggerCls}`}
+                      style={{ borderColor: "var(--line)", ...staggerStyle(idx + 1) }}
                     >
                       <a
                         href={rep.report_url}

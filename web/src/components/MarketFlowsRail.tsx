@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Plus } from "lucide-react";
 import type { ReportRecord } from "@/lib/db";
 import type { FlowSessionBar, MarketFlowsPayload } from "@/app/api/market/flows/route";
@@ -106,6 +106,18 @@ export function MarketFlowsRail({
   onAddSymbol: (symbol: string) => Promise<void>;
 }) {
   const [tab, setTab] = useState<FlowTab>("foreign");
+  const [switchCount, setSwitchCount] = useState(0);
+
+  const handleTabChange = (next: FlowTab) => {
+    if (next === tab) return;
+    setTab(next);
+    setSwitchCount((n) => n + 1);
+  };
+  const staggerCls = switchCount > 0 ? "stagger-item" : "";
+  const staggerStyle = (idx: number): CSSProperties =>
+    switchCount > 0
+      ? ({ "--stagger-i": Math.min(idx, 4) } as CSSProperties)
+      : {};
 
   const sectorHighlights = useMemo(() => {
     const vnReports = reports.filter((r) => r.source_type === "vn_brokerage");
@@ -164,7 +176,7 @@ export function MarketFlowsRail({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTab(key)}
+              onClick={() => handleTabChange(key)}
               className="min-h-[34px] px-1.5 text-[11.5px] cursor-pointer transition-colors border-r last:border-r-0 truncate"
               style={{
                 borderColor: "var(--line)",
@@ -182,36 +194,94 @@ export function MarketFlowsRail({
       {/* TAB 1: FOREIGN FLOWS */}
       {tab === "foreign" ? (
         loading && !foreign ? (
-          <div className="py-6 text-[12px]" style={{ color: "var(--muted)" }}>
-            {lang === "vi" ? "Đang tải dòng tiền khối ngoại…" : "Loading foreign flows…"}
+          <div
+            role="status"
+            aria-label={lang === "vi" ? "Đang tải dòng tiền khối ngoại" : "Loading foreign flows"}
+          >
+            <span className="sr-only">
+              {lang === "vi" ? "Đang tải dòng tiền khối ngoại…" : "Loading foreign flows…"}
+            </span>
+            <div className="flex items-center justify-between gap-2 h-[22px]" aria-hidden="true">
+              <span className="skeleton-bar h-3 w-20" />
+              <span className="skeleton-bar h-4 w-24" />
+            </div>
+            <div className="flex items-center justify-between mt-1 h-[16px]" aria-hidden="true">
+              <span className="skeleton-bar h-3 w-16" />
+              <span className="skeleton-bar h-3 w-16" />
+            </div>
+            <div className="py-2 my-1.5 border-y" style={{ borderColor: "var(--line)" }} aria-hidden="true">
+              <div className="grid grid-cols-5 gap-1.5 items-end">
+                {[34, 46, 26, 40, 30].map((barH, i) => (
+                  <div key={i} className="flex flex-col items-center gap-1">
+                    <span className="skeleton-bar h-2.5 w-8" />
+                    <div className="w-full h-[46px] flex flex-col justify-center">
+                      <div className="h-1/2 flex items-end justify-center pb-[1px]">
+                        {i % 2 === 0 ? (
+                          <span className="skeleton-bar w-4/5" style={{ height: `${Math.round((barH / 46) * 100)}%` }} />
+                        ) : null}
+                      </div>
+                      <div className="h-px w-full" style={{ backgroundColor: "var(--line)" }} />
+                      <div className="h-1/2 flex items-start justify-center pt-[1px]">
+                        {i % 2 === 1 ? (
+                          <span className="skeleton-bar w-4/5" style={{ height: `${Math.round((barH / 46) * 100)}%` }} />
+                        ) : null}
+                      </div>
+                    </div>
+                    <span className="skeleton-bar h-2.5 w-8" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 pt-1" aria-hidden="true">
+              {[0, 1].map((col) => (
+                <div key={col} className={col === 1 ? "border-l pl-3" : ""} style={{ borderColor: "var(--line)" }}>
+                  <span className="skeleton-bar h-2.5 w-20 mb-2 block" />
+                  <div className="space-y-2">
+                    {[0, 1, 2].map((r) => (
+                      <div key={r} className="flex items-center justify-between gap-2">
+                        <span className="skeleton-bar h-3 w-11" />
+                        <span className="skeleton-bar h-3 w-10" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 h-[15px] flex items-center" aria-hidden="true">
+              <span className="skeleton-bar h-2.5 w-40" />
+            </div>
           </div>
         ) : foreign && latestForeign ? (
-          <div>
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="text-[11px]" style={{ color: "var(--muted)" }}>
-                {lang === "vi" ? `Phiên ${foreign.latestDate}` : `Session ${foreign.latestDate}`}
+          <div key={`foreign-${switchCount}`}>
+            <div className={staggerCls} style={staggerStyle(0)}>
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                  {lang === "vi" ? `Phiên ${foreign.latestDate}` : `Session ${foreign.latestDate}`}
+                </div>
+                <div
+                  className="font-mono-num text-[14px] font-bold"
+                  style={{ color: latestForeign.netBil >= 0 ? "var(--positive)" : "var(--negative)" }}
+                >
+                  {latestForeign.netBil >= 0 ? "+" : ""}
+                  {latestForeign.netBil.toFixed(1)} {lang === "vi" ? "tỷ" : "B"}
+                </div>
               </div>
-              <div
-                className="font-mono-num text-[14px] font-bold"
-                style={{ color: latestForeign.netBil >= 0 ? "var(--positive)" : "var(--negative)" }}
-              >
-                {latestForeign.netBil >= 0 ? "+" : ""}
-                {latestForeign.netBil.toFixed(1)} {lang === "vi" ? "tỷ" : "B"}
+              <div className="flex items-center justify-between text-[11px] font-mono-num mt-0.5" style={{ color: "var(--muted)" }}>
+                <span>
+                  {lang === "vi" ? "Mua" : "Buy"}: <strong style={{ color: "var(--ink)" }}>{latestForeign.buyBil.toFixed(0)}</strong>
+                </span>
+                <span>
+                  {lang === "vi" ? "Bán" : "Sell"}: <strong style={{ color: "var(--ink)" }}>{latestForeign.sellBil.toFixed(0)}</strong>
+                </span>
               </div>
-            </div>
-            <div className="flex items-center justify-between text-[11px] font-mono-num mt-0.5" style={{ color: "var(--muted)" }}>
-              <span>
-                {lang === "vi" ? "Mua" : "Buy"}: <strong style={{ color: "var(--ink)" }}>{latestForeign.buyBil.toFixed(0)}</strong>
-              </span>
-              <span>
-                {lang === "vi" ? "Bán" : "Sell"}: <strong style={{ color: "var(--ink)" }}>{latestForeign.sellBil.toFixed(0)}</strong>
-              </span>
             </div>
 
-            <DivergingSessionBars sessions={foreign.sessions} lang={lang} />
+            <div className={staggerCls} style={staggerStyle(1)}>
+              <DivergingSessionBars sessions={foreign.sessions} lang={lang} />
+            </div>
 
             {/* Top 3 Buy / Top 3 Sell */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className={`grid grid-cols-2 gap-3 pt-1 ${staggerCls}`} style={staggerStyle(2)}>
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.06em] mb-1" style={{ color: "var(--positive)" }}>
                   {lang === "vi" ? "Top gom ròng" : "Top net buy"}
@@ -276,7 +346,7 @@ export function MarketFlowsRail({
                 </ul>
               </div>
             </div>
-            <div className="mt-2 text-[10.5px]" style={{ color: "var(--muted)" }}>
+            <div className={`mt-2 text-[10.5px] ${staggerCls}`} style={{ color: "var(--muted)", ...staggerStyle(3) }}>
               {lang === "vi" ? "Nguồn: VNDirect (bấm + để theo dõi mã)" : "Source: VNDirect (click + to track)"}
             </div>
           </div>
@@ -289,32 +359,83 @@ export function MarketFlowsRail({
 
       {/* TAB 2: PROPRIETARY DESK FLOWS */}
       {tab === "proprietary" ? (
-        proprietary && latestProp ? (
-          <div>
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="text-[11px]" style={{ color: "var(--muted)" }}>
-                {lang === "vi" ? `Phiên gần nhất: ${proprietary.latestDate}` : `Latest: ${proprietary.latestDate}`}
-              </div>
-              <div
-                className="font-mono-num text-[14px] font-bold"
-                style={{ color: latestProp.netBil >= 0 ? "var(--positive)" : "var(--negative)" }}
-              >
-                {latestProp.netBil >= 0 ? "+" : ""}
-                {latestProp.netBil.toFixed(1)} {lang === "vi" ? "tỷ" : "B"}
+        loading && !proprietary ? (
+          <div
+            role="status"
+            aria-label={lang === "vi" ? "Đang tải dữ liệu tự doanh" : "Loading proprietary desk flows"}
+          >
+            <span className="sr-only">
+              {lang === "vi" ? "Đang tải dữ liệu tự doanh…" : "Loading proprietary flows…"}
+            </span>
+            <div className="flex items-center justify-between gap-2 h-[22px]" aria-hidden="true">
+              <span className="skeleton-bar h-3 w-28" />
+              <span className="skeleton-bar h-4 w-24" />
+            </div>
+            <div className="flex items-center justify-between mt-1 h-[16px]" aria-hidden="true">
+              <span className="skeleton-bar h-3 w-16" />
+              <span className="skeleton-bar h-3 w-16" />
+            </div>
+            <div className="py-2 my-1.5 border-y" style={{ borderColor: "var(--line)" }} aria-hidden="true">
+              <div className="grid grid-cols-5 gap-1.5 items-end">
+                {[30, 44, 24, 18, 36].map((barH, i) => (
+                  <div key={i} className="flex flex-col items-center gap-1">
+                    <span className="skeleton-bar h-2.5 w-8" />
+                    <div className="w-full h-[46px] flex flex-col justify-center">
+                      <div className="h-1/2 flex items-end justify-center pb-[1px]">
+                        {i === 2 || i === 3 ? (
+                          <span className="skeleton-bar w-4/5" style={{ height: `${Math.round((barH / 46) * 100)}%` }} />
+                        ) : null}
+                      </div>
+                      <div className="h-px w-full" style={{ backgroundColor: "var(--line)" }} />
+                      <div className="h-1/2 flex items-start justify-center pt-[1px]">
+                        {i !== 2 && i !== 3 ? (
+                          <span className="skeleton-bar w-4/5" style={{ height: `${Math.round((barH / 46) * 100)}%` }} />
+                        ) : null}
+                      </div>
+                    </div>
+                    <span className="skeleton-bar h-2.5 w-8" />
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="flex items-center justify-between text-[11px] font-mono-num mt-0.5" style={{ color: "var(--muted)" }}>
-              <span>
-                {lang === "vi" ? "Mua" : "Buy"}: <strong style={{ color: "var(--ink)" }}>{latestProp.buyBil.toFixed(0)}</strong>
-              </span>
-              <span>
-                {lang === "vi" ? "Bán" : "Sell"}: <strong style={{ color: "var(--ink)" }}>{latestProp.sellBil.toFixed(0)}</strong>
-              </span>
+            <div className="mt-1.5 flex items-center justify-between h-[16px]" aria-hidden="true">
+              <span className="skeleton-bar h-2.5 w-36" />
+              <span className="skeleton-bar h-2.5 w-14" />
+            </div>
+          </div>
+        ) : proprietary && latestProp ? (
+          <div key={`prop-${switchCount}`}>
+            <div className={staggerCls} style={staggerStyle(0)}>
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                  {lang === "vi" ? `Phiên gần nhất: ${proprietary.latestDate}` : `Latest: ${proprietary.latestDate}`}
+                </div>
+                <div
+                  className="font-mono-num text-[14px] font-bold"
+                  style={{ color: latestProp.netBil >= 0 ? "var(--positive)" : "var(--negative)" }}
+                >
+                  {latestProp.netBil >= 0 ? "+" : ""}
+                  {latestProp.netBil.toFixed(1)} {lang === "vi" ? "tỷ" : "B"}
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-mono-num mt-0.5" style={{ color: "var(--muted)" }}>
+                <span>
+                  {lang === "vi" ? "Mua" : "Buy"}: <strong style={{ color: "var(--ink)" }}>{latestProp.buyBil.toFixed(0)}</strong>
+                </span>
+                <span>
+                  {lang === "vi" ? "Bán" : "Sell"}: <strong style={{ color: "var(--ink)" }}>{latestProp.sellBil.toFixed(0)}</strong>
+                </span>
+              </div>
             </div>
 
-            <DivergingSessionBars sessions={proprietary.sessions} lang={lang} />
+            <div className={staggerCls} style={staggerStyle(1)}>
+              <DivergingSessionBars sessions={proprietary.sessions} lang={lang} />
+            </div>
 
-            <div className="flex items-center justify-between gap-2 text-[10.5px] mt-1.5" style={{ color: "var(--muted)" }}>
+            <div
+              className={`flex items-center justify-between gap-2 text-[10.5px] mt-1.5 ${staggerCls}`}
+              style={{ color: "var(--muted)", ...staggerStyle(2) }}
+            >
               <span>
                 {lang === "vi"
                   ? "Theo lịch công bố công khai HSX / CafeF"
@@ -343,13 +464,13 @@ export function MarketFlowsRail({
       {/* TAB 3: SECTOR VIEWS FROM BROKERAGE REPORTS */}
       {tab === "sectors" ? (
         sectorHighlights.length > 0 ? (
-          <div>
+          <div key={`sectors-${switchCount}`}>
             <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
-              {sectorHighlights.map(([key, info]) => {
+              {sectorHighlights.map(([key, info], sIdx) => {
                 const label = SECTOR_META[key] || SECTOR_META.macro;
                 const thesis = lang === "vi" ? info.lead.summary_vi : info.lead.summary_en;
                 return (
-                  <li key={key} className="py-2 first:pt-0.5">
+                  <li key={key} className={`py-2 first:pt-0.5 ${staggerCls}`} style={staggerStyle(sIdx)}>
                     <div className="flex items-center justify-between gap-2 mb-0.5">
                       <span className="text-[11.5px] font-bold" style={{ color: "var(--ink)" }}>
                         {lang === "vi" ? label.vi : label.en}
@@ -374,7 +495,10 @@ export function MarketFlowsRail({
                 );
               })}
             </ul>
-            <div className="mt-2 pt-1.5 border-t flex items-center justify-between text-[11px]" style={{ borderColor: "var(--line)" }}>
+            <div
+              className={`mt-2 pt-1.5 border-t flex items-center justify-between text-[11px] ${staggerCls}`}
+              style={{ borderColor: "var(--line)", ...staggerStyle(sectorHighlights.length) }}
+            >
               <span style={{ color: "var(--muted)" }}>
                 {lang === "vi" ? "Tổng hợp báo cáo CTCK (chỉ tham khảo)" : "Brokerage synthesis (reference only)"}
               </span>

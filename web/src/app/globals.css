@@ -9,6 +9,8 @@
   --bg: #F3F6F9;
   --surface: #FFFFFF;
   --surface-subtle: #E8EFF5;
+  --skeleton-base: #E2EAF1;
+  --skeleton-sheen: rgba(255, 255, 255, 0.55);
   --row-hover-bg: #FFFFFF;
   --navy: #0A1F33;
   --ink: #0A1F33;
@@ -44,6 +46,8 @@
     --bg: #07111E;
     --surface: #0D1C30;
     --surface-subtle: #132842;
+    --skeleton-base: #142840;
+    --skeleton-sheen: rgba(255, 255, 255, 0.08);
     --row-hover-bg: #11243B;
     --navy: #050D17;
     --ink: #F1F5F9;
@@ -78,6 +82,8 @@
   --bg: #07111E;
   --surface: #0D1C30;
   --surface-subtle: #132842;
+  --skeleton-base: #142840;
+  --skeleton-sheen: rgba(255, 255, 255, 0.08);
   --row-hover-bg: #11243B;
   --navy: #050D17;
   --ink: #F1F5F9;
@@ -476,6 +482,74 @@ body {
   100% { transform: translateX(220%); }
 }
 
+@keyframes finbrief-chain-beam-v {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(220%); }
+}
+
+@keyframes finbrief-chain-step-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes finbrief-chain-top-sweep {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.chain-connector-v {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--line);
+}
+
+.chain-step-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.chain-step-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+  transform: scaleX(0);
+  transform-origin: 0% 50%;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.chain-step-card.chain-step-active {
+  transform: translateY(-2px);
+}
+
+.chain-step-card.chain-step-active::before {
+  transform: scaleX(1);
+}
+
+.chain-step-card.chain-step-dimmed {
+  opacity: 0.56;
+}
+
+.chain-step-meta {
+  opacity: 0.62;
+  transition: opacity 180ms ease;
+}
+
+.chain-step-active .chain-step-meta {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .chain-connector::after {
     content: "";
@@ -485,9 +559,121 @@ body {
     background: linear-gradient(90deg, transparent, #14B8A6, transparent);
     animation: finbrief-chain-beam 2.4s linear infinite;
   }
+  .chain-connector-v::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 45%;
+    background: linear-gradient(180deg, transparent, #14B8A6, transparent);
+    animation: finbrief-chain-beam-v 2.4s linear infinite;
+  }
+  .chain-step-card {
+    animation: finbrief-chain-step-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--step-i, 0) * 110ms);
+  }
+  .chain-step-card::before {
+    animation: finbrief-chain-top-sweep 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: calc(var(--step-i, 0) * 110ms + 90ms);
+  }
+}
+
+/* Pure-CSS one-shot sparkline draw when 25-session history arrives */
+@keyframes finbrief-spark-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sparkline-draw {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: finbrief-spark-draw 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+/* Pure-CSS GPU-only (transform) skeleton placeholders */
+@keyframes finbrief-skeleton-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.skeleton-bar {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: var(--skeleton-base);
+}
+
+.skeleton-bar-dark {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: #15283E;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-bar::after,
+  .skeleton-bar-dark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    animation: finbrief-skeleton-sweep 1.35s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .skeleton-bar::after {
+    background: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
+  }
+  .skeleton-bar-dark::after {
+    background: linear-gradient(90deg, transparent, rgba(226, 232, 240, 0.14), transparent);
+  }
+}
+
+/* Pure-CSS GPU-only (transform + opacity) directional stagger on tab switches */
+@keyframes finbrief-stagger-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stagger-item {
+    animation: finbrief-stagger-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger-i, 0) * 80ms);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sparkline-draw {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+    animation: none !important;
+  }
+  .stagger-item,
+  .chain-step-card,
+  .chain-step-card::before {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .chain-step-card.chain-step-dimmed {
+    opacity: 0.72 !important;
+  }
+  .chain-step-card,
+  .chain-step-meta {
+    transition: none !important;
+  }
+  .skeleton-bar::after,
+  .skeleton-bar-dark::after {
+    animation: none !important;
+  }
   .headline-reveal,
   .thumb-zoom,
   .thumb-frame,

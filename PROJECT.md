@@ -191,7 +191,12 @@ cd "e:\Antigravity\Linh tinh\fin-news-aggregator"
     - Phát hiện tab `Tài chính quốc tế` và `Chứng khoán & Dòng vốn` trống do `NewsBriefClient.tsx` chỉ lọc `daily_feed`, bỏ qua `perspective` & `timeline_only` (`13` bài quốc tế + `1` bài chứng khoán đã duyệt). Đã mở rộng bộ lọc khi chọn tab khác `"Tất cả"` sang cả 3 bucket đã duyệt, và hiển thị kèm báo cáo `markets` CTCK/Substack ngay trong tab `Chứng khoán & Dòng vốn`.
     - Thêm luồng **`Chính trị & Địa chính trị`** tách biệt hoàn toàn khỏi tab `Tất cả`: bảng `politics_items`, `config/politics_sources.yaml` (7 nguồn RSS 0đ: *Báo Chính phủ*, *VnExpress*, *Reuters World*, *AP News*, *Nikkei Asia*), `src/politics_ingest.py` (lọc bỏ tai nạn/hình sự/từ thiện, nối bước `[7/7]` vào `src/ingest.py`), nút lọc **Tất cả / Việt Nam / Quốc tế** trên tab `Chính trị`.
     - Viết lại `README.md` cô đọng, chân thực (ghi rõ lý do làm, chống xào tin, chặn AI bịa số, các vấp váp thực tế về Next.js font/`light-dark()`/`NumberFlow`/độ trễ tự doanh).
-    - Kiểm chứng: **`66/66 pytest` pass**, `next build` pass (`/` `69.3 kB`), đồng bộ **Neon Postgres** (`editions=7`, `clusters=375`, `reports=19`, `politics_items=23`) và sẵn sàng push GitHub + deploy Vercel `https://finbrief-gray.vercel.app`.
+    - Kiểm chứng: **`66/66 pytest` pass**, `next build` pass (`/` `69.3 kB`), đồng bộ **Neon Postgres** (`editions=7`, `clusters=375`, `reports=19`, `politics_items=23`), push GitHub (`11fa3d8`) & deploy Vercel **`https://finbrief-gray.vercel.app`** (`9/9 HTTP 200`).
+  - **Bộ 4 hiệu ứng hiểu nhanh bằng CSS thuần (2026-12-29, local):**
+    - Bước 1 (`#6` Skeleton): `.skeleton-bar` / `.skeleton-bar-dark` chỉ animate `transform` thay chữ `"Đang tải…"` trên `MarketTickerStrip` (`40.8px`) và `MarketFlowsRail` (`Khối ngoại` 5 cột + 2×3 dòng, `Tự doanh` 5 cột + PDF).
+    - Bước 2 (`#2` Tab stagger `80ms`): `.stagger-item` (`translate3d(0,6px,0)` + `opacity`, trần `320ms`) chỉ chạy sau khi bấm đổi tab trên thanh chuyên mục trang chủ, `Dòng tiền & Góc nhìn` và `/reports` (`0` fade-in lúc load).
+    - Bước 3 (`#1` Chuỗi truyền dẫn): `TransmissionChain.tsx` vào nhịp `01→04` (`110ms`), viền đỉnh vẽ ngang, `.chain-connector-v` trên mobile `375px`, hover/Tab spotlight (`0px` layout shift) làm nổi dòng nguồn (`Nguồn: <source> · Đã đối chiếu` / `Suy luận AI · Chưa phải dữ kiện`).
+    - Bước 4 (`#3` Sparkline tự vẽ 1 lần): `InlineSparkline` thêm `pathLength={100}` + `.sparkline-draw` (`stroke-dashoffset: 100→0`, `650ms`), tất cả đều tắt sạch khi bật `prefers-reduced-motion: reduce`. Chờ người dùng duyệt để commit/push GitHub & deploy Vercel.
 
 ---
 

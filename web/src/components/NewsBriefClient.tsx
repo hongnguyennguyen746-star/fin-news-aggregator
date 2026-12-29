@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { ClusterRecord, PoliticsRecord, ReportRecord, StorylineSummary } from "@/lib/db";
 import { CATEGORIES, resolveCategory, type CategoryId } from "@/lib/categories";
 import { dedupeHomepageClusters, formatDisplayDate } from "@/lib/format";
@@ -72,6 +72,27 @@ export function NewsBriefClient({
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
   const [politicsRegion, setPoliticsRegion] = useState<"all" | "vn" | "global">("all");
+  const [catSwitchCount, setCatSwitchCount] = useState(0);
+
+  const selectCategory = useCallback((next: CategoryId) => {
+    setSelectedCategory((cur) => {
+      if (cur === next) return cur;
+      setCatSwitchCount((n) => n + 1);
+      return next;
+    });
+  }, []);
+
+  const selectPoliticsRegion = useCallback((next: "all" | "vn" | "global") => {
+    setPoliticsRegion((cur) => {
+      if (cur === next) return cur;
+      setCatSwitchCount((n) => n + 1);
+      return next;
+    });
+  }, []);
+
+  const staggerCls = catSwitchCount > 0 ? "stagger-item" : "";
+  const staggerStyle = (idx: number): CSSProperties =>
+    catSwitchCount > 0 ? ({ "--stagger-i": Math.min(idx, 4) } as CSSProperties) : {};
 
   // Client-only watchlist + market/video state (zero SSR hydration mismatch).
   const [watchlist, setWatchlist] = useState<string[]>(DEFAULT_WATCHLIST);
@@ -331,7 +352,7 @@ export function NewsBriefClient({
         onLangChange={updateLang}
         onToggleTheme={toggleTheme}
         selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
+        onSelectCategory={selectCategory}
         searchQuery={query}
         onSearchChange={setQuery}
       />
@@ -395,7 +416,7 @@ export function NewsBriefClient({
                         key={key}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setPoliticsRegion(key)}
+                        onClick={() => selectPoliticsRegion(key)}
                         className="min-h-[36px] px-3 text-[12px] cursor-pointer border-r last:border-r-0 transition-colors"
                         style={{
                           borderColor: "var(--line)",
@@ -418,8 +439,11 @@ export function NewsBriefClient({
                     : "No political stories match the current filter."}
                 </p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-                  {visiblePolitics.map((item) => {
+                <div
+                  key={`pol-${politicsRegion}-${catSwitchCount}`}
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5"
+                >
+                  {visiblePolitics.map((item, idx) => {
                     const title = lang === "vi" ? item.title_vi : item.title_en;
                     const summary = lang === "vi" ? item.summary_vi : item.summary_en;
                     const dateStr = formatDisplayDate(item.published_at, lang);
@@ -434,8 +458,8 @@ export function NewsBriefClient({
                     return (
                       <article
                         key={item.id}
-                        className="editorial-card story-card-accent pt-2.5 pb-4 border-b flex flex-col min-w-0"
-                        style={{ borderColor: "var(--line)" }}
+                        className={`editorial-card story-card-accent pt-2.5 pb-4 border-b flex flex-col min-w-0 ${staggerCls}`}
+                        style={{ borderColor: "var(--line)", ...staggerStyle(idx) }}
                       >
                         {item.image_url ? (
                           <a
@@ -556,8 +580,9 @@ export function NewsBriefClient({
 
             return (
               <article
-                className="editorial-card hero-rule pt-3.5 pb-5 mb-5 border-b grid grid-cols-1 lg:grid-cols-12 gap-5 items-center"
-                style={{ borderColor: "var(--line)" }}
+                key={`hero-${catSwitchCount}`}
+                className={`editorial-card hero-rule pt-3.5 pb-5 mb-5 border-b grid grid-cols-1 lg:grid-cols-12 gap-5 items-center ${staggerCls}`}
+                style={{ borderColor: "var(--line)", ...staggerStyle(0) }}
               >
                 <div className="lg:col-span-7 flex flex-col min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -566,7 +591,7 @@ export function NewsBriefClient({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setSelectedCategory(cat.id)}
+                      onClick={() => selectCategory(cat.id)}
                       className="cat-kicker cursor-pointer"
                     >
                       {lang === "vi" ? cat.vi : cat.en}
@@ -620,7 +645,10 @@ export function NewsBriefClient({
 
           {/* Flat Secondary Photo Grid (compact 16:9 thumbs, 1px bottom dividers) */}
           {photoStories.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-6 gap-x-5 gap-y-5 pb-5">
+            <div
+              key={`photo-${selectedCategory}-${catSwitchCount}`}
+              className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-6 gap-x-5 gap-y-5 pb-5"
+            >
               {photoStories.map((item, idx) => {
                 const total = photoStories.length;
                 const isOddLast2 = total % 2 === 1 && idx === total - 1;
@@ -650,14 +678,14 @@ export function NewsBriefClient({
                 return (
                   <article
                     key={item.id}
-                    className={`editorial-card story-card-accent pt-2.5 pb-5 border-b ${smSpan} ${wideSpan} ${
+                    className={`editorial-card story-card-accent pt-2.5 pb-5 border-b ${smSpan} ${wideSpan} ${staggerCls} ${
                       useSplitOnSm
                         ? "grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-3 items-start"
                         : useSplitSmOnly
                           ? "grid grid-cols-1 sm:grid-cols-12 2xl:flex 2xl:flex-col gap-x-6 gap-y-3 2xl:gap-0 items-start 2xl:items-stretch"
                           : "flex flex-col"
                     }`}
-                    style={{ borderColor: "var(--line)" }}
+                    style={{ borderColor: "var(--line)", ...staggerStyle(heroItem ? idx + 1 : idx) }}
                   >
                     <Link
                       href={`/news/${encodeURIComponent(item.id)}`}
@@ -691,7 +719,7 @@ export function NewsBriefClient({
                       <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                         <button
                           type="button"
-                          onClick={() => setSelectedCategory(cat.id)}
+                          onClick={() => selectCategory(cat.id)}
                           className="cat-kicker cursor-pointer"
                         >
                           {lang === "vi" ? cat.vi : cat.en}
@@ -747,8 +775,11 @@ export function NewsBriefClient({
               >
                 {lang === "vi" ? "Điểm tin nhanh" : "Key briefs"}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-                {textOnlyStories.map((item) => {
+              <div
+                key={`text-${selectedCategory}-${catSwitchCount}`}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5"
+              >
+                {textOnlyStories.map((item, idx) => {
                   const title = lang === "vi" ? item.title_vi : item.title_en;
                   const cat = resolveCategory(item.storyline_slug, item.title_vi || item.title_en);
                   const isTitleOnly = item.evidence_level === "title_only";
@@ -764,12 +795,12 @@ export function NewsBriefClient({
                   return (
                     <article
                       key={item.id}
-                      className="editorial-card pb-4 border-b flex flex-col"
-                      style={{ borderColor: "var(--line)" }}
+                      className={`editorial-card pb-4 border-b flex flex-col ${staggerCls}`}
+                      style={{ borderColor: "var(--line)", ...staggerStyle(idx + photoStories.length) }}
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedCategory(cat.id)}
+                        onClick={() => selectCategory(cat.id)}
                         className="cat-kicker self-start mb-1.5 cursor-pointer"
                       >
                         {lang === "vi" ? cat.vi : cat.en}
